@@ -171,3 +171,7 @@ thing to do before ending it is append a dated entry to `Scout_Master_Summary.md
 and refresh `MAIN BUILD PATH - ACTIVE.md`'s current-priorities section — not write
 more code. Ask for that explicitly at the end of a session if it doesn't happen on
 its own.
+
+## Permanent robot integration safety boundary (owner-directed 2026-12-09)
+
+Read and follow [AGENTS.md](AGENTS.md) before any robotics or embodiment work. Tolliver must remain a removable software guest: never erase or replace factory OS/firmware, dismantle hardware, bypass safety systems, or use unsupported installation methods. Preserve existing project priorities, memory architecture and approval gates. Simulation first; no hardware integration or purchase is authorized by this note.
