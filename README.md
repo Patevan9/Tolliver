@@ -12,12 +12,12 @@ Memory and personalization
 Weather and online services when available
 No subscriptions
 Philosophy
-Scout is built around three principles:
+Tolliver is built around three principles:
 Privacy first
 Stability over complexity
 User control
 Current Status
-Scout is currently in active development.
+Tolliver is currently in active development.
 Planned features include:
 Improved offline intelligence
 Enhanced memory systems
