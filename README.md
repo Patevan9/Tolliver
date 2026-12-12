@@ -1,4 +1,4 @@
-# Patevan
+# Tolliver
 Tolliver — A private, local-first AI companion that lives on your device, not in the cloud.
 Tolliver 
 A private, local-first AI companion for Android.
