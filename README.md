@@ -1,8 +1,8 @@
 # Patevan
-Patevan — A private, local-first AI companion that lives on your device, not in the cloud.
-Scout
+Tolliver — A private, local-first AI companion that lives on your device, not in the cloud.
+Tolliver 
 A private, local-first AI companion for Android.
-Scout is designed to be a helpful companion that runs primarily on your device, respecting privacy while providing voice interaction, memory, and intelligent assistance.
+Tolliver is designed to be a helpful companion that runs primarily on your device, respecting privacy while providing voice interaction, memory, and intelligent assistance.
 Features
 Voice conversations
 Local-first design
@@ -29,11 +29,11 @@ Android device
 Internet connection for online features
 Optional AI API key for cloud-based intelligence
 Developer
-Created by Patrick Lippy through Lippy Robotics Lab.
+Created by Patrick Lippy through Lippy Tech Labs (previously "Lippy Robotics Labs").
 
 ## Development with OpenAI
 
-Patevan was developed with assistance from OpenAI tools throughout the project.
+Tolliver was developed with assistance from OpenAI tools throughout the project.
 
 ### GPT-5
 GPT-5 was used as a development assistant to:
@@ -54,7 +54,7 @@ OpenAI tools acted as development assistants throughout the project. Final desig
 
 ## Development Status
 
-Patevan is currently in active development and is not yet feature complete. The project focuses on creating a privacy-first AI companion that performs as much processing locally on the device as possible while using cloud AI only when needed.
+Tolliver is currently in active development and is not yet feature complete. The project focuses on creating a privacy-first AI companion that performs as much processing locally on the device as possible while using cloud AI only when needed.
 
 ---
 
