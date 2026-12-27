@@ -412,4 +412,10 @@ class ScoutIntentRouterTest {
     @Test fun `scout knows who is part of my family still routes to FAMILY_NAMES`() {
         assertEquals(IntentType.FAMILY_NAMES, ScoutIntentRouter.route("scout knows who is part of my family"))
     }
+
+    @Test fun `greetings and goodbyes work with his current name`() {
+        assertEquals(IntentType.GREET, ScoutIntentRouter.route("hi tolliver"))
+        assertEquals(IntentType.GREET, ScoutIntentRouter.route("hey tolliver"))
+        assertEquals(IntentType.GOODBYE, ScoutIntentRouter.route("bye tolliver"))
+    }
 }

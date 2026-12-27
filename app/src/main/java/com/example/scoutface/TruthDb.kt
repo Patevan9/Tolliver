@@ -61,6 +61,17 @@ class TruthDb(context: Context) : SQLiteOpenHelper(context, "scout_truth.db", nu
         return null
     }
 
+    /** Who last wrote this fact ("system_default", "user_setting", "spoken_teach", ...), or null if absent. */
+    fun getFactSource(entity: String, factKey: String): String? {
+        readableDatabase.rawQuery(
+            "SELECT source FROM entity_memory WHERE entity=? AND fact_key=? LIMIT 1;",
+            arrayOf(entity.lowercase(), factKey.lowercase())
+        ).use {
+            if (it.moveToFirst()) return it.getString(0)
+        }
+        return null
+    }
+
     fun getAllFacts(entity: String): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         readableDatabase.rawQuery(

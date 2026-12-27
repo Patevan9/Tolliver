@@ -287,7 +287,7 @@ clean.contains("go on the internet")
             clean.contains("i will see you later") ||
             clean.contains("i'll see you later") ||
             clean.contains("goodbye") ||
-            clean.contains("bye scout") ||
+            clean.contains("bye scout") || clean.contains("bye tolliver") ||
             clean == "bye" ||
             clean.contains("that's all") ||
             clean.contains("that will be all")
@@ -308,9 +308,9 @@ clean.contains("go on the internet")
             clean == "hi" ||
             clean == "hello" ||
             clean == "hey" ||
-            clean.startsWith("hi scout") ||
-            clean.startsWith("hello scout") ||
-            clean.startsWith("hey scout")
+            clean.startsWith("hi scout") || clean.startsWith("hi tolliver") ||
+            clean.startsWith("hello scout") || clean.startsWith("hello tolliver") ||
+            clean.startsWith("hey scout") || clean.startsWith("hey tolliver")
         ) {
             return IntentType.GREET
         }

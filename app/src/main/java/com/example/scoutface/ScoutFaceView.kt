@@ -670,19 +670,20 @@ class ScoutFaceView @JvmOverloads constructor(
     // ======================================================
     //  COLORS
     // ======================================================
-    private val C_FACE_BG     = Color.parseColor("#1E2B38")
-    private val C_SOCKET      = Color.parseColor("#38505f")
-    private val C_EYE_WHITE   = Color.parseColor("#eeecea")
+    private val C_FACE_BG     = Color.parseColor("#44586A")
+    private val C_SOCKET      = Color.parseColor("#3C4F60")
+    private val C_EYE_WHITE   = Color.parseColor("#FBFAF8")
     private val C_IRIS_CENTER = Color.parseColor("#b8d0f0")
     private val C_IRIS_MID    = Color.parseColor("#2060b8")
     private val C_IRIS_OUTER  = Color.parseColor("#0a2a6e")
     private val C_IRIS_LIMBUS = Color.parseColor("#060c20")
     private val C_PUPIL       = Color.parseColor("#060408")
-    private val C_BROW        = Color.parseColor("#9BBEFF")
-    private val C_MOUTH_LINE  = Color.parseColor("#9BBEFF")
-    private val C_MOUTH_DARK  = Color.parseColor("#1A2430")
-    private val C_TONGUE      = Color.parseColor("#cc2a18")
-    private val C_LID_BG      = Color.parseColor("#1E2B38")
+    private val C_BROW        = Color.parseColor("#101624")
+    private val C_MOUTH_LINE  = Color.parseColor("#101624")
+    private val C_MOUTH_DARK  = Color.parseColor("#1A1420")
+    private val C_TONGUE      = Color.parseColor("#C4615C")
+    private val C_LID_SHADE   = Color.parseColor("#384A5A")
+    private val C_LID_BG      = Color.parseColor("#44586A")
 
     // ======================================================
     //  PAINTS — allocated once, never inside draw calls
@@ -701,7 +702,7 @@ class ScoutFaceView @JvmOverloads constructor(
         maskFilter = BlurMaskFilter(22f, BlurMaskFilter.Blur.NORMAL)
     }
     private val pSocketRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(55, 255, 255, 255)
+        color = Color.argb(16, 255, 255, 255)
         style = Paint.Style.STROKE
         strokeWidth = 20f
         maskFilter = BlurMaskFilter(16f, BlurMaskFilter.Blur.NORMAL)
@@ -716,14 +717,14 @@ class ScoutFaceView @JvmOverloads constructor(
     private val pScleraSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pUpperShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = C_SOCKET
+        color = Color.argb(150, 20, 27, 38)
         style = Paint.Style.STROKE
-        strokeWidth = 7f
+        strokeWidth = 5f
     }
     private val pTopArc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(200, 12, 14, 18)
         style = Paint.Style.STROKE
-        strokeWidth = 11f
+        strokeWidth = 9f
         strokeCap = Paint.Cap.ROUND
     }
     private val pLid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -745,7 +746,7 @@ class ScoutFaceView @JvmOverloads constructor(
     private val pBrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = C_BROW
         style = Paint.Style.STROKE
-        strokeWidth = 20f
+        strokeWidth = 17f
         strokeCap = Paint.Cap.ROUND
     }
     private val pMouthFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -758,24 +759,10 @@ class ScoutFaceView @JvmOverloads constructor(
         strokeWidth = 10f
         strokeCap = Paint.Cap.ROUND
     }
-    private val pMouthRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(60, 255, 255, 255)
-        style = Paint.Style.STROKE
-        strokeWidth = 18f
-        maskFilter = BlurMaskFilter(14f, BlurMaskFilter.Blur.NORMAL)
-    }
     private val pTongue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = C_TONGUE
         style = Paint.Style.FILL
     }
-    private val pTHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val pTGroove = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(70, 80, 10, 10)
-        style = Paint.Style.STROKE
-        strokeWidth = 5f
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val pTShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         style = Paint.Style.FILL
@@ -796,12 +783,16 @@ class ScoutFaceView @JvmOverloads constructor(
     }
 
     // 3-D depth: gradient lid, lash-line shadow, lower-lid rim light, socket AO
+    // Lower-lid lift is authored in small pixel steps (see ScoutExpressionPose);
+    // scaled here so the cheeks visibly rise with a smile.
+    private val LOWER_LID_GAIN = 1.3f
+
     private val pLidGrad = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pLashLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 5f
+        strokeWidth = 9f
         strokeCap = Paint.Cap.ROUND
-        maskFilter = BlurMaskFilter(3f, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(1.5f, BlurMaskFilter.Blur.NORMAL)
     }
     private val pLowerLidRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -822,7 +813,6 @@ class ScoutFaceView @JvmOverloads constructor(
     private val tmpRightEye     = RectF()
     private val tmpLidRect      = RectF()
     private val tmpTopArcRect   = RectF()
-    private val tmpMouthRect    = RectF()
     private val tmpTongueRect   = RectF()
     private val tmpParallaxRect = RectF()
 
@@ -874,9 +864,9 @@ class ScoutFaceView @JvmOverloads constructor(
         val faceCy = VH * 0.46f + breathOffset  + faceIdleDriftY + blinkDipY + faceGazeDriftY
         val faceCx = VW * 0.50f + breathOffsetX + faceIdleDriftX + faceGazeDriftX
 
-        val eyeW      = 510f
+        val eyeW      = 474f
         val eyeH      = 394f
-        val eyeSep    = 340f
+        val eyeSep    = 332f
         val socketPad = 24f
 
         val leftCx  = faceCx - eyeSep
@@ -918,8 +908,8 @@ class ScoutFaceView @JvmOverloads constructor(
         rightGeom.cy = faceCy
 
         // Per-eye lower lid: base (speech/breath) + expression layer + blink rise
-        val lowerL = (lowerLidSmooth + lowerLidExprL + blinkL * 6f).coerceIn(0f, 20f)
-        val lowerR = (lowerLidSmooth + lowerLidExprR + blinkR * 6f).coerceIn(0f, 20f)
+        val lowerL = (lowerLidSmooth + lowerLidExprL * 3f + blinkL * 6f).coerceIn(0f, 28f)
+        val lowerR = (lowerLidSmooth + lowerLidExprR * 3f + blinkR * 6f).coerceIn(0f, 28f)
         // Expression System v3 -- per-eye upper-lid closure delta, read
         // directly from currentPose (computed once in updateLife()). No
         // longer a single shared value: UNCERTAIN's one-sided narrowing
@@ -930,7 +920,7 @@ class ScoutFaceView @JvmOverloads constructor(
         drawEye(c, rightGeom, blinkR, lidDroopR + thinkLidSmooth, lowerR, now, currentPose.upperLidClosureDeltaR)
         drawBrow(c, leftGeom, side = -1)
         drawBrow(c, rightGeom, side = 1)
-        drawMouth(c, faceCx, faceCy + 240f)
+        drawMouth(c, faceCx, faceCy + 282f)
         drawStatusDot(c, now)
     }
 
@@ -960,7 +950,7 @@ class ScoutFaceView @JvmOverloads constructor(
             tmpParallaxRect.top,
             tmpParallaxRect.centerX(),
             tmpParallaxRect.top + tmpParallaxRect.height() * 0.45f,
-            intArrayOf(Color.argb(90, 5, 8, 15), Color.TRANSPARENT),
+            intArrayOf(Color.argb(36, 5, 8, 15), Color.TRANSPARENT),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -999,7 +989,7 @@ class ScoutFaceView @JvmOverloads constructor(
             tmpParallaxRect.centerX(),
             tmpParallaxRect.centerY() - tmpParallaxRect.height() * 0.06f,
             tmpParallaxRect.width() * 0.56f,
-            intArrayOf(Color.TRANSPARENT, Color.argb(95, 3, 6, 14)),
+            intArrayOf(Color.TRANSPARENT, Color.argb(34, 20, 30, 50)),
             floatArrayOf(0.40f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -1045,7 +1035,7 @@ class ScoutFaceView @JvmOverloads constructor(
             tmpParallaxRect.top,
             eye.cx,
             tmpParallaxRect.top + tmpParallaxRect.height() * 0.38f,
-            intArrayOf(Color.argb(160, 10, 15, 25), Color.TRANSPARENT),
+            intArrayOf(Color.argb(88, 24, 34, 50), Color.TRANSPARENT),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -1060,66 +1050,36 @@ class ScoutFaceView @JvmOverloads constructor(
         // called once per eye with its own value), so a staggered/asymmetric
         // blink composes correctly per eye with no extra state.
         val b = ScoutExpressionPose.eyeClosure(blinkAmount, lidDroop, closureDelta)
+        // Curved lids. The lid edge is an arc through both eye corners, so it
+        // follows the eyeball: arched while open, flat at half-closed, and
+        // resting exactly on the lower edge at b = 1 (a complete blink).
+        val eyeMidY = tmpParallaxRect.centerY()
         if (b > 0.01f) {
-            val lidBottom = tmpParallaxRect.top + tmpParallaxRect.height() * b
-            tmpLidRect.set(
-                tmpParallaxRect.left - 4f,
-                tmpParallaxRect.top - 8f,
-                tmpParallaxRect.right + 4f,
-                lidBottom
-            )
-            // Gradient lid: surface-catch-light at top → face-bg → shadow crease at edge
-            val gradBot = lidBottom.coerceAtLeast(tmpParallaxRect.top + 2f)
+            val lidEdgeY = tmpParallaxRect.top + tmpParallaxRect.height() * b
+            buildLidPath(lidEdgeY - eyeMidY, upper = true)
             pLidGrad.shader = LinearGradient(
                 eye.cx, tmpParallaxRect.top,
-                eye.cx, gradBot,
-                intArrayOf(
-                    Color.parseColor("#2C3E50"),
-                    Color.parseColor("#1E2B38"),
-                    Color.argb(255, 10, 16, 24)
-                ),
+                eye.cx, lidEdgeY.coerceAtLeast(tmpParallaxRect.top + 2f),
+                intArrayOf(C_LID_BG, C_LID_BG, C_LID_SHADE),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP
             )
-            c.drawRect(tmpLidRect, pLidGrad)
+            c.drawPath(tmpPath, pLidGrad)
             pLidGrad.shader = null
-            // Dome highlight: radial soft spot near top-center → lid reads as convex/rounded bump
-            val lidSpan = (lidBottom - tmpParallaxRect.top).coerceAtLeast(4f)
-            val domeAlpha = (b * 58f).toInt().coerceIn(0, 58)
-            if (domeAlpha > 6) {
-                pLidGrad.shader = RadialGradient(
-                    eye.cx,
-                    tmpParallaxRect.top + lidSpan * 0.20f,
-                    lidSpan * 1.05f,
-                    intArrayOf(Color.argb(domeAlpha, 95, 135, 172), Color.TRANSPARENT),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                c.drawRect(tmpLidRect, pLidGrad)
-                pLidGrad.shader = null
-            }
-            // Lash-line shadow at the lid's closing edge
-            if (b > 0.06f) {
-                pLashLine.color = Color.argb((b * 155).toInt().coerceIn(0, 155), 6, 10, 18)
-                // During thinking, right eye lash-line angles down toward inner (nose) corner
-                val lashAngle = if (!isLeft) thinkLidSmooth * 22f else 0f
-                c.drawLine(
-                    tmpParallaxRect.left + 16f, lidBottom + lashAngle,
-                    tmpParallaxRect.right - 16f, lidBottom,
-                    pLashLine
-                )
-            }
         }
 
+        // Lower lid rises as a curve too -- this is what makes a smile reach the eyes.
         if (lowerLid > 0.5f) {
-            val lowerLidTop = tmpParallaxRect.bottom - lowerLid
-            tmpLidRect.set(
-                tmpParallaxRect.left - 4f,
-                lowerLidTop,
-                tmpParallaxRect.right + 4f,
-                tmpParallaxRect.bottom + 8f
-            )
-            c.drawRect(tmpLidRect, pLid)
+            val lift = lowerLid * LOWER_LID_GAIN
+            buildLidPath(tmpParallaxRect.height() * 0.5f - lift, upper = false)
+            c.drawPath(tmpPath, pLid)
+        }
+        if (b > 0.01f) {
+            // Never drawn below the risen lower lid, so shut eyes meet in one clean curve.
+            val lashOffset = (tmpParallaxRect.height() * (b - 0.5f))
+                .coerceAtMost(tmpParallaxRect.height() * 0.5f - lowerLid * LOWER_LID_GAIN - 6f)
+            pLashLine.color = Color.argb((90 + b * 150).toInt().coerceIn(0, 240), 16, 22, 36)
+            drawLidEdge(c, lashOffset, pLashLine)
         }
 
         // Lower lid rim: subtle cool-light arc — lower lid catching ambient light
@@ -1144,6 +1104,10 @@ class ScoutFaceView @JvmOverloads constructor(
 
         c.restore()
 
+        // The eye's outline belongs to the open eye; it fades as the lids meet.
+        val outline = 1f - ((b - 0.55f) / 0.35f).coerceIn(0f, 1f)
+        pRing.alpha   = (150 * outline).toInt()
+        pTopArc.alpha = (200 * outline).toInt()
         c.drawOval(eye.eyeRect, pRing)
         tmpTopArcRect.set(
             eye.eyeRect.left - 6f,
@@ -1157,6 +1121,30 @@ class ScoutFaceView @JvmOverloads constructor(
     // ======================================================
     //  IRIS
     // ======================================================
+    // Fills tmpPath with the skin between the eye's outer edge and a lid edge that
+    // passes through both eye corners. [edgeOffset] is the lid edge's distance from
+    // the eye's middle, measured at the centre (negative = above the middle).
+    private fun buildLidPath(edgeOffset: Float, upper: Boolean) {
+        val r = tmpParallaxRect
+        val outerY = if (upper) r.top - 10f else r.bottom + 10f
+        tmpPath.reset()
+        tmpPath.moveTo(r.left - 6f, r.centerY())
+        tmpPath.lineTo(r.left - 6f, outerY)
+        tmpPath.lineTo(r.right + 6f, outerY)
+        tmpPath.lineTo(r.right + 6f, r.centerY())
+        val ry = abs(edgeOffset).coerceAtLeast(1f)
+        tmpLidRect.set(r.left - 6f, r.centerY() - ry, r.right + 6f, r.centerY() + ry)
+        tmpPath.arcTo(tmpLidRect, 0f, if (edgeOffset >= 0f) 180f else -180f)
+        tmpPath.close()
+    }
+
+    private fun drawLidEdge(c: Canvas, edgeOffset: Float, paint: Paint) {
+        val r = tmpParallaxRect
+        val ry = abs(edgeOffset).coerceAtLeast(1f)
+        tmpLidRect.set(r.left, r.centerY() - ry, r.right, r.centerY() + ry)
+        c.drawArc(tmpLidRect, 0f, if (edgeOffset >= 0f) 180f else -180f, false, paint)
+    }
+
     private fun drawIris(c: Canvas, cx: Float, cy: Float, r: Float,
                          gazeLX: Float, gazeLY: Float) {
 
@@ -1346,111 +1334,78 @@ class ScoutFaceView @JvmOverloads constructor(
     // ======================================================
     //  MOUTH
     // ======================================================
+    // One mouth shape for everything. Closed, it is a single warm smile curve; as
+    // it opens, the lower lip drops away from that same curve, so talking reads as
+    // talking *while smiling* and never pops between two different mouths.
     private fun drawMouth(c: Canvas, cx: Float, cy: Float) {
         val open = mouthOpen.coerceIn(0f, 1f)
+        val pleased   = mouthExpressionOwner == ScoutExpressionLayer.PLEASED
+        val uncertain = mouthExpressionOwner == ScoutExpressionLayer.UNCERTAIN
 
-        if (open > 0.06f) {
-            val mw = 92f + 110f * open
-            val mh = 44f + 85f * open
-            tmpMouthRect.set(cx - mw, cy - mh * 0.45f, cx + mw, cy + mh * 0.65f)
+        // + raises a corner, - drops it.
+        val cornerL = when {
+            uncertain -> -currentPose.mouthCornerL
+            pleased   -> currentPose.mouthCornerL
+            else      -> 0f
+        } + currentPose.mouthOpenBiasL
+        val cornerR = when {
+            uncertain -> -currentPose.mouthCornerR
+            pleased   -> currentPose.mouthCornerR
+            else      -> 0f
+        } + currentPose.mouthOpenBiasR + if (vThinking) 5f else 0f
 
-            c.drawOval(tmpMouthRect, pMouthRim)
-            c.drawOval(tmpMouthRect, pMouthFill)
+        // A smile widens and deepens the curve; uncertainty flattens it.
+        val smile = if (uncertain) 0f else (cornerL + cornerR) * 0.5f
+        val halfW = (if (vThinking) 74f else 96f) + smile * 2.4f - 6f * open
+        val restDepth = if (vThinking) 16f else 34f
+        val depth = (restDepth + smile * 1.5f - if (uncertain) currentPose.mouthCornerL * 2f else 0f)
+            .coerceAtLeast(6f)
 
-            if (open > 0.28f) {
-                val tongueW = mw * 0.68f
-                val tt      = cy + mh * 0.10f
-                val tb      = cy + mh * 0.55f
-                tmpTongueRect.set(cx - tongueW, tt, cx + tongueW, tb + mh * 0.08f)
+        val leftX  = cx - halfW
+        val rightX = cx + halfW
+        val leftY  = cy - depth * 0.5f - cornerL
+        val rightY = cy - depth * 0.5f - cornerR
+        val curveY = cy + depth * 0.5f
 
-                c.drawOval(tmpTongueRect, pTongue)
-
-                pTHighlight.shader = RadialGradient(
-                    cx, tt + (tb - tt) * 0.25f, tongueW * 0.6f,
-                    intArrayOf(Color.argb(140, 255, 160, 140), Color.TRANSPARENT),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                c.drawOval(tmpTongueRect, pTHighlight)
-                c.drawLine(cx, tt + 6f, cx, tb - 6f, pTGroove)
-
-                pTShadow.shader = RadialGradient(
-                    cx, tt + (tb - tt) * 0.5f, tongueW,
-                    intArrayOf(Color.TRANSPARENT, Color.argb(90, 60, 0, 0)),
-                    floatArrayOf(0.55f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                c.drawOval(tmpTongueRect, pTShadow)
-            }
-
-            // Expression System v3 -- the outline (not the fill/cavity/
-            // tongue above, which stay driven purely by `open` -- Speaking
-            // Mouth v1's amplitude/timing remain fully authoritative) gets
-            // a small, real SHAPE bias when PLEASED/UNCERTAIN's dispatch-
-            // safe speaking-mouth intensity is active: currentPose.
-            // mouthOpenBiasL/R shift only the rect's LEFT/RIGHT extreme
-            // points, built from the same 4-corner-control-point technique
-            // used to approximate an ellipse when a true arc primitive
-            // isn't wanted -- with both biases at 0f (the common case) this
-            // traces essentially the same outline c.drawOval() would. A
-            // plain drawOval() cannot represent this at all -- an ellipse
-            // has no independently-movable corners; this is the smallest
-            // change that gives the open mouth a real, not merely
-            // positional, warm/hesitant silhouette while speaking.
-            val outlineMidY = (tmpMouthRect.top + tmpMouthRect.bottom) * 0.5f
-            val outlineLeftY = outlineMidY - currentPose.mouthOpenBiasL
-            val outlineRightY = outlineMidY - currentPose.mouthOpenBiasR
-            tmpPath.reset()
-            tmpPath.moveTo(tmpMouthRect.left, outlineLeftY)
-            tmpPath.quadTo(tmpMouthRect.left, tmpMouthRect.top, cx, tmpMouthRect.top)
-            tmpPath.quadTo(tmpMouthRect.right, tmpMouthRect.top, tmpMouthRect.right, outlineRightY)
-            tmpPath.quadTo(tmpMouthRect.right, tmpMouthRect.bottom, cx, tmpMouthRect.bottom)
-            tmpPath.quadTo(tmpMouthRect.left, tmpMouthRect.bottom, tmpMouthRect.left, outlineLeftY)
-            tmpPath.close()
-            pMouthLine.strokeWidth = 14f
+        tmpPath.reset()
+        tmpPath.moveTo(leftX, leftY)
+        if (open <= 0.04f) {
+            // quadTo reaches only halfway to its control point, hence the doubled depth.
+            tmpPath.quadTo(cx, curveY + depth, rightX, rightY)
+            pMouthLine.strokeWidth = 12f
             c.drawPath(tmpPath, pMouthLine)
-
-            pTHighlight.shader = null
-            pTShadow.shader    = null
-
-        } else {
-            val mw    = 80f
-            val ctrY  = if (vThinking) cy + 11f else cy + 18f
-            val ctrXo = mw * 0.44f
-            // Expression System v3: currentPose.mouthCornerL/R already
-            // carry whichever of PLEASED's symmetric lift or UNCERTAIN's
-            // asymmetric primary/secondary dip applies -- computed once in
-            // updateLife() from mouthExpressionOwner and the existing
-            // pleasedMouthIntensity/uncertainMouthIntensity (round 2's
-            // deferred-release state, unchanged), instead of re-derived
-            // here. Both are 0f whenever mouthExpressionOwner is NONE
-            // (speaking/thinking/listening, or simply nothing active),
-            // leaving the existing vThinking-aware fallback below untouched
-            // in every case it used to apply.
-            val corYL: Float
-            val corYR: Float
-            if (mouthExpressionOwner == ScoutExpressionLayer.PLEASED) {
-                corYL = cy + 2f - currentPose.mouthCornerL
-                corYR = cy + 2f - currentPose.mouthCornerR
-            } else if (mouthExpressionOwner == ScoutExpressionLayer.UNCERTAIN) {
-                corYL = cy + 2f + currentPose.mouthCornerL
-                corYR = cy + 2f + currentPose.mouthCornerR
-            } else {
-                corYL = if (vThinking) cy - 2f else cy + 2f   // both corners rise → warm smile
-                corYR = if (vThinking) cy - 4f else cy + 2f   // right corner slightly higher
-            }
-            tmpPath.reset()
-            tmpPath.moveTo(cx - mw, corYL)
-            tmpPath.quadTo(cx - ctrXo, ctrY, cx, ctrY * 0.72f + cy * 0.28f)
-            tmpPath.quadTo(cx + ctrXo, ctrY, cx + mw, corYR)
-            pMouthLine.strokeWidth = 10f
-            c.drawPath(tmpPath, pMouthLine)
+            return
         }
+
+        val upperCtrlY = curveY + depth * (1f - 1.1f * open)
+        val lowerCtrlY = curveY + depth + 190f * open
+        tmpPath.quadTo(cx, upperCtrlY, rightX, rightY)
+        tmpPath.cubicTo(
+            rightX - halfW * 0.12f, (rightY + lowerCtrlY) * 0.5f,
+            cx + halfW * 0.55f, (lowerCtrlY + curveY) * 0.5f + 24f * open,
+            cx, (lowerCtrlY + curveY) * 0.5f + 24f * open
+        )
+        tmpPath.cubicTo(
+            cx - halfW * 0.55f, (lowerCtrlY + curveY) * 0.5f + 24f * open,
+            leftX + halfW * 0.12f, (leftY + lowerCtrlY) * 0.5f,
+            leftX, leftY
+        )
+        tmpPath.close()
+        c.drawPath(tmpPath, pMouthFill)
+
+        if (open > 0.22f) {
+            val bottomY = (lowerCtrlY + curveY) * 0.5f + 24f * open
+            val tongueH = 62f * open
+            c.save()
+            c.clipPath(tmpPath)
+            tmpTongueRect.set(cx - halfW * 0.56f, bottomY - tongueH, cx + halfW * 0.56f, bottomY + tongueH * 0.9f)
+            c.drawOval(tmpTongueRect, pTongue)
+            c.restore()
+        }
+        pMouthLine.strokeWidth = 12f
+        c.drawPath(tmpPath, pMouthLine)
     }
 
-    // ======================================================
-    //  STATUS DOT + AUDIO WAVE DIAMONDS
-    // ======================================================
     private fun drawStatusDot(c: Canvas, now: Long) {
         val x = 34f
         val y = 34f
@@ -1881,13 +1836,15 @@ class ScoutFaceView @JvmOverloads constructor(
 
         }
 
-        val targetX = if (vDownloading || vSpeaking) {
+        // Speaking keeps eye contact: MainActivity keeps reporting where the
+        // listener is during a reply, so the eyes follow instead of re-centring.
+        val targetX = if (vDownloading) {
             0f
         } else {
             if (vThinking) thinkGazeX + idleDriftX * 0.3f else vLookTargetX + idleDriftX + thinkingScanX
         }
 
-        val targetY = if (vDownloading || vSpeaking) {
+        val targetY = if (vDownloading) {
             0f
         } else {
             if (vThinking) thinkGazeY + idleDriftY * 0.5f else vLookTargetY + idleDriftY

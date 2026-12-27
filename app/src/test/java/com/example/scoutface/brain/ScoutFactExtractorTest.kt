@@ -598,4 +598,14 @@ class ScoutFactExtractorTest {
         )
         assertEquals("Scout is not your dog.", out)
     }
+
+    // --- The companion is now called Tolliver; the self-identity guards must
+    // recognise that name as well as the ones he used to ship under. ---
+
+    @Test fun `current and former names are all recognised as himself`() {
+        for (name in listOf("tolliver", "scout", "patevan")) {
+            assertTrue(name, ScoutFactExtractor.looksLikeSelfFamilyBelongingStatement("$name is part of the family"))
+            assertTrue(name, ScoutFactExtractor.containsSelfPetRelationshipClaim("Your dog's name is $name."))
+        }
+    }
 }

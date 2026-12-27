@@ -26,7 +26,7 @@ class HabitLayer(private val context: Context) {
             "do", "did", "does", "have", "has", "had", "will", "would", "can",
             "could", "should", "may", "might", "shall", "not", "no", "yes",
             "what", "when", "where", "who", "why", "how", "just", "like",
-            "okay", "ok", "hey", "hi", "hello", "scout", "please", "thank",
+            "okay", "ok", "hey", "hi", "hello", "scout", "tolliver", "please", "thank",
             "thanks", "get", "got", "go", "going", "come", "coming", "want",
             "know", "think", "tell", "say", "said", "make", "made", "need",
             "see", "look", "there", "here", "then", "than", "more", "some",

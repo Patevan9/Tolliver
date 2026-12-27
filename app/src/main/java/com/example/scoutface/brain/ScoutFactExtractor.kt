@@ -129,7 +129,11 @@ object ScoutFactExtractor {
     // in, string out), matching every other guard in this file, and never
     // wrong even before any dog fact has been taught.
     const val SELF_PET_RELATIONSHIP_CLARIFICATION =
-        "I'm Tolliver. I'm part of the family, but I'm not your dog or pet."
+        "That's not me. I'm part of the family, but I'm not your dog or pet."
+
+    // Every name this companion has shipped under. His current name is Tolliver;
+    // "scout" and "patevan" stay recognised because installs and habits predate it.
+    private const val SELF_NAME = "(?:scout|tolliver|patevan)"
 
     // Self-referential "are you even capable of learning/remembering" questions
     // -- "Can you learn?", "Do you have a memory?", "Are you capable of
@@ -290,13 +294,13 @@ object ScoutFactExtractor {
     // still not a loose contains("scout") && contains("family") check.
     private val SELF_FAMILY_BELONGING_PATTERNS = listOf(
         Regex("""\byou are (?:also )?part of (?:the|our|this|my) (?:family|household)\b"""),
-        Regex("""\bscout is (?:also )?part of (?:the|our|this|my) (?:family|household)\b"""),
+        Regex("""\b$SELF_NAME is (?:also )?part of (?:the|our|this|my) (?:family|household)\b"""),
         Regex("""\byou are family too\b"""),
-        Regex("""\bscout is family too\b"""),
+        Regex("""\b$SELF_NAME is family too\b"""),
         Regex("""\byou are one of (?:the family|us)\b"""),
-        Regex("""\bscout is one of (?:the family|us)\b"""),
+        Regex("""\b$SELF_NAME is one of (?:the family|us)\b"""),
         Regex("""\bare you part of (?:the|our|this|my) (?:family|household)\b"""),
-        Regex("""\bis scout part of (?:the|our|this|my) (?:family|household)\b"""),
+        Regex("""\bis $SELF_NAME part of (?:the|our|this|my) (?:family|household)\b"""),
         Regex("""\bare you (?:family|one of (?:the family|us))\b""")
     )
 
@@ -313,11 +317,11 @@ object ScoutFactExtractor {
     // somewhere else in the same reply -- see containsSelfThirdPersonConfusion()'s
     // doc comment for the real-device finding this backstops.
     private val SELF_THIRD_PERSON_IDENTITY_BREAK_PATTERNS = listOf(
-        Regex("""\bscout (?:is not|isn't|was not|wasn't) mentioned\b"""),
-        Regex("""\bcontext in which scout was mentioned\b"""),
-        Regex("""\bno (?:indication|information|mention) of scout\b"""),
-        Regex("""\bscout (?:has|have|had|may(?:\s+have)?|might(?:\s+have)?|could(?:\s+have)?) (?:moved|relocated|passed away|died|left)\b"""),
-        Regex("""\bscout (?:is|was) (?:no longer|not) (?:around|here|with (?:us|the family))\b""")
+        Regex("""\b$SELF_NAME (?:is not|isn't|was not|wasn't) mentioned\b"""),
+        Regex("""\bcontext in which $SELF_NAME was mentioned\b"""),
+        Regex("""\bno (?:indication|information|mention) of $SELF_NAME\b"""),
+        Regex("""\b$SELF_NAME (?:has|have|had|may(?:\s+have)?|might(?:\s+have)?|could(?:\s+have)?) (?:moved|relocated|passed away|died|left)\b"""),
+        Regex("""\b$SELF_NAME (?:is|was) (?:no longer|not) (?:around|here|with (?:us|the family))\b""")
     )
 
     // Layer 2, dog/pet only (v1): a strong, unambiguous indication that a
@@ -360,9 +364,9 @@ object ScoutFactExtractor {
     // real-device evidence either, so it's deliberately excluded from v1
     // scope, not an oversight.
     private val SELF_PET_RELATIONSHIP_BREAK_PATTERNS = listOf(
-        Regex("""\bscout is (?:a |my |your |the )?(?:dog|pet)\b"""),
+        Regex("""\b$SELF_NAME is (?:a |my |your |the )?(?:dog|pet)\b"""),
         Regex("""\bi(?:'m| am) (?:a |your |the )?(?:dog|pet)\b"""),
-        Regex("""\b(?:my|your|the) (?:dog|pet)(?:'s name)? is scout\b""")
+        Regex("""\b(?:my|your|the) (?:dog|pet)(?:'s name)? is $SELF_NAME\b""")
     )
 
     private val DATE_VALUE = Regex(
