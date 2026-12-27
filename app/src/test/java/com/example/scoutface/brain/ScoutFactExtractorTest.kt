@@ -608,4 +608,14 @@ class ScoutFactExtractorTest {
             assertTrue(name, ScoutFactExtractor.containsSelfPetRelationshipClaim("Your dog's name is $name."))
         }
     }
+
+    // Real-device report: this ordinary remark got "can you say that a different
+    // way?" every single time.
+    @Test fun `school as a destination is conversation, not teaching`() {
+        for (s in listOf(
+            "I will be leaving soon to pick up my son from school",
+            "I need to take Diana to school", "my son is home from school"
+        )) assertFalse(s, ScoutFactExtractor.looksLikeUnrecognizedTeaching(s, known))
+        assertTrue(ScoutFactExtractor.looksLikeUnrecognizedTeaching("my son goes to school at Lincoln", known))
+    }
 }

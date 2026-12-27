@@ -1,6 +1,7 @@
 package com.example.scoutface.brain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -193,5 +194,21 @@ class TeachExtractorTest {
         // The one case this fix must never break: a bare statement
         // introducing someone in view, with no question auxiliary at all.
         assertEquals(FactKey.NAME to "Patrick", TeachExtractor.extract("You see Patrick."))
+    }
+
+    // Each of these used to be saved as the person's name or as a lasting fact.
+    @Test fun `what family is doing right now is never stored`() {
+        for (s in listOf(
+            "my wife is cooking", "my wife is cooking dinner", "my son is playing outside",
+            "my son is home from school", "my son is sick", "my dog is barking at the door",
+            "my wife is late for work", "my son is at school"
+        )) assertNull(s, TeachExtractor.extract(s))
+    }
+
+    @Test fun `family names are still learned`() {
+        assertEquals(FactKey.WIFE_NAME to "Diana", TeachExtractor.extract("my wife is diana"))
+        assertEquals(FactKey.SON_NAME to "Elijah", TeachExtractor.extract("my son is elijah and he is ten"))
+        assertEquals(FactKey.SON_NAME to "Sterling", TeachExtractor.extract("my son is sterling"))
+        assertNotNull(TeachExtractor.extract("my son is allergic to peanuts"))
     }
 }

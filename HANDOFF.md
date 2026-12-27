@@ -17,6 +17,7 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 | Friendlier | Smiles when greeting. Warmer, more direct instructions for both brains. |
 | Smarter offline | He now sees the last two exchanges. Before, he saw the current question twice and nothing before it. |
 | **Data loss fix** | "Don't forget Diana's birthday" used to delete her saved face. Only a direct "forget <name>" does now (`ScoutForgetCommand`). |
+| Everyday remarks | "My wife is cooking" is no longer saved as her name; "pick up my son from school" no longer triggers "say that a different way". |
 | Name | An untouched old default ("Scout"/"Patevan") becomes Tolliver on update. A name the owner chose is never changed. Settings shows the same name he uses. |
 | Fold | Opening/closing the phone no longer restarts the app, the chat, or the 1.1 GB download. Camera restarts for the new screen. |
 | Download | Retry after a bad file no longer hangs. Backing out closes cleanly. The spare 1.1 GB copy is removed after it checks out. |
@@ -49,5 +50,5 @@ See the latest section of `Scout_Master_Summary.md`.
 Camera eye tracking, who-is-talking accuracy, microphone and voice, face recognition, speed and battery on the Fold 7, and real folding.
 
 ## Open questions
-- "I don't understand" for "I will be leaving soon to pick up my son from school" is not traced yet.
+- None traced to code right now. The "pick up my son from school" loop is fixed (it was mistaken for teaching).
 - Play Store only (not needed now): `com.example.*` IDs are rejected and target SDK 34 is too old.

@@ -43,6 +43,40 @@ object TeachExtractor {
         """\b(?:do|does|did|can|could|will|would|are|is)\s+you\s+see\b"""
     )
 
+    // Words that follow an activity or state, not a name: "my son is sick from...",
+    // "my wife is late for...". Only used after "my wife/son/dog is WORD".
+    private val STATE_CONTINUATION = Regex(
+        """^\s+(?:to|at|from|in|on|with|for|of|about|by|the|a|an|my|our|his|her|outside|inside|home|soon|now|today|tonight|tomorrow|again|until|because|after|before)\b"""
+    )
+    private val ING_NAMES = setOf("sterling", "irving", "king", "ming", "ling", "ping", "bing", "ding", "jing", "ying")
+
+    // "my wife is cooking" describes what someone is doing. Storing it would replace
+    // her real name with "Cooking".
+    private fun isActivity(word: String): Boolean =
+        word.length > 4 && word.endsWith("ing") && word !in ING_NAMES
+
+    private fun isNotAName(word: String): Boolean = word in NON_NAME_WORDS || isActivity(word)
+
+    /** The name in "my wife/son/dog is NAME", or null when the sentence describes them instead. */
+    private fun introducedName(m: MatchResult, s: String): String? {
+        val word = m.groupValues[1]
+        if (isNotAName(word)) return null
+        if (STATE_CONTINUATION.containsMatchIn(s.substring(m.range.last + 1))) return null
+        return cleanName(word)
+    }
+
+    // "my son is home from school" / "my wife is cooking dinner": true right now,
+    // not a fact to keep.
+    private val PASSING_STATE = Regex(
+        """\bmy (?:wife|husband|spouse|son|daughter|kid|child|dog|cat|pet|mom|mother|dad|father|brother|sister|friend) is ([a-z]+)\b"""
+    )
+    private val PLACE_WORDS = setOf("at", "in", "on", "with", "outside", "inside", "asleep", "awake", "sick")
+
+    private fun describesPassingState(s: String): Boolean {
+        val word = PASSING_STATE.find(s)?.groupValues?.get(1) ?: return false
+        return isNotAName(word) || word in PLACE_WORDS
+    }
+
     fun extract(input: String): Pair<String, String>? {
         val s = input.lowercase().trim()
             .replace("that's", "that is")
@@ -67,11 +101,11 @@ object TeachExtractor {
         // words (feelings, locations, filler) via NON_NAME_WORDS.
         Regex("""\bthis is ([a-z]+)\b""").find(s)?.let {
             val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.NAME to cleanName(word)
+            if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
         Regex("""\bi am ([a-z]+)\b""").find(s)?.let {
             val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.NAME to cleanName(word)
+            if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
         // Real-device finding (Fold 7): "Do/Can you see colors?" is a
         // capability question about Scout's vision, not a statement
@@ -91,7 +125,7 @@ object TeachExtractor {
         if (!YOU_SEE_QUESTION_LEAD.containsMatchIn(s)) {
             Regex("""\byou see ([a-z]+)\b""").find(s)?.let {
                 val word = it.groupValues[1]
-                if (word !in NON_NAME_WORDS) return FactKey.NAME to cleanName(word)
+                if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
             }
         }
 
@@ -106,11 +140,11 @@ object TeachExtractor {
         // "that is X" / "that person is X" — broad pointing phrases (checked before son/wife specifics)
         Regex("""\bthat is ([a-z]+)\b""").find(s)?.let {
             val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.NAME to cleanName(word)
+            if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
         Regex("""\bthat person is ([a-z]+)\b""").find(s)?.let {
             val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.NAME to cleanName(word)
+            if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
 
         // -------------------------
@@ -139,8 +173,7 @@ object TeachExtractor {
         // patterns above/below, so "my wife is happy" doesn't register
         // "Happy" as her name.
         Regex("""\bmy wife is ([a-z]+)\b""").find(s)?.let {
-            val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.WIFE_NAME to cleanName(word)
+            introducedName(it, s)?.let { name -> return FactKey.WIFE_NAME to name }
         }
 
         // -------------------------
@@ -164,8 +197,7 @@ object TeachExtractor {
         // "my son is Elijah" -- the bare introduction. Same real-device
         // finding and NON_NAME_WORDS guard as the bare wife pattern above.
         Regex("""\bmy son is ([a-z]+)\b""").find(s)?.let {
-            val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.SON_NAME to cleanName(word)
+            introducedName(it, s)?.let { name -> return FactKey.SON_NAME to name }
         }
 
         // -------------------------
@@ -191,8 +223,7 @@ object TeachExtractor {
             return FactKey.DOG_NAME to cleanName(it.groupValues[1])
         }
         Regex("""\bthe dog is ([a-z]+)\b""").find(s)?.let {
-            val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.DOG_NAME to cleanName(word)
+            introducedName(it, s)?.let { name -> return FactKey.DOG_NAME to name }
         }
         // "that is my dog Nicolas" (also catches "that's my dog Nicolas" via contraction expansion above)
         Regex("""\bthat is my dog[,\s]+([a-z]+)\b""").find(s)?.let {
@@ -201,8 +232,7 @@ object TeachExtractor {
         // "my dog is Nicolas" -- the bare introduction. Same real-device
         // finding and NON_NAME_WORDS guard as the bare wife/son patterns above.
         Regex("""\bmy dog is ([a-z]+)\b""").find(s)?.let {
-            val word = it.groupValues[1]
-            if (word !in NON_NAME_WORDS) return FactKey.DOG_NAME to cleanName(word)
+            introducedName(it, s)?.let { name -> return FactKey.DOG_NAME to name }
         }
 
         // -------------------------
@@ -256,6 +286,8 @@ object TeachExtractor {
         // begins with "favorite", e.g. "my favorite color is teal" ->
         // rawLabel "favorite color" -> FactKey.custom() already turns that
         // into "favorite_color" with no special-casing needed).
+        if (describesPassingState(s)) return null
+
         Regex("""\bmy ([a-z ]+?) is ([a-z0-9,'\-/ ]+)""").find(s)?.let {
             val rawLabel = it.groupValues[1].trim()
             val label = FactKey.custom(rawLabel)

@@ -43,6 +43,10 @@ object ScoutFactExtractor {
         "phone", "email"
     )
 
+    private val SCHOOL_AS_PLACE = Regex(
+        """\b(?:from|to|at|after|before|in|for) school\b(?!\s+(?:at|in|called|named)\b)"""
+    )
+
     // Relation words for the person-introduction safety net below -- deliberately
     // a *finite vocabulary*, not "any noun after my," so an ordinary possessive
     // statement ("this is my favorite show," "this is my house") never matches.
@@ -442,7 +446,10 @@ object ScoutFactExtractor {
         val s = normalize(input)
         if (looksLikeQuestion(s)) return false
         val mentionsEntity = findSubject(s, knownNames) != null
-        val hasHint = HINT_WORDS.any { containsWord(s, it) }
+        // "pick up my son from school" is a plan, not a lesson: there, "school" is only
+        // where someone is going. "...goes to school at Lincoln" still counts.
+        val withoutErrands = s.replace(SCHOOL_AS_PLACE, " ")
+        val hasHint = HINT_WORDS.any { containsWord(withoutErrands, it) }
         if (mentionsEntity && hasHint) return true
         return looksLikeUnknownPersonIntroduction(s)
     }
