@@ -6,6 +6,7 @@
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; PKG=com.example.scoutface; FAIL=0
 mkdir -p "$OUT"
+[ -s "$OLD" ] && [ -s "$NEW" ] || { echo "Missing APK: nothing was tested"; exit 2; }
 say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
 check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
 db()   { adb shell "run-as $PKG sqlite3 databases/scout_truth.db \"$1\"" 2>&1 | tr -d '\r'; }
@@ -46,7 +47,7 @@ PID=$(adb shell pidof $PKG | tr -d '\r')
 adb shell wm size 2184x1968; sleep 5; shot 2_unfolded
 adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
-check "same process survives fold and unfold" "[ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
+check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 
 if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
   # The real first run: download the 1.1 GB brain, verify it, load it, see the face.

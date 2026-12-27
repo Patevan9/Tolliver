@@ -34,8 +34,12 @@ jobs:
           mkdir -p apks
           git worktree add ../old origin/main
           chmod +x gradlew ../old/gradlew
-          (cd ../old && ./gradlew assembleDebug -q) && cp ../old/app/build/outputs/apk/debug/*.apk apks/old.apk
-          ./gradlew assembleDebug -q && cp app/build/outputs/apk/debug/*.apk apks/new.apk
+          # Plugin downloads occasionally fail; try again before giving up.
+          build() { for n in 1 2 3; do ./gradlew assembleDebug -q && return 0; sleep 20; done; return 1; }
+          pushd ../old; build; popd
+          cp ../old/app/build/outputs/apk/debug/*.apk apks/old.apk
+          build
+          cp app/build/outputs/apk/debug/*.apk apks/new.apk
           rm -rf ../old
       - name: Enable KVM
         run: |
