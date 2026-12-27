@@ -29,13 +29,37 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
       - name: Accept Android SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Restore emulator brain libraries
+        id: brain
+        uses: actions/cache@v4
+        with:
+          path: x86libs
+          key: llama-b8946-x86_64-v1
+      # Test only: the same llama.cpp release the app uses, built for the emulator's
+      # processor. Never part of the app that is installed on a phone.
+      - name: Build emulator brain libraries
+        if: steps.brain.outputs.cache-hit != 'true'
+        run: |
+          NDK=$ANDROID_HOME/ndk/28.2.13676358
+          [ -d "$NDK" ] || yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;28.2.13676358" > /dev/null
+          git clone -q --depth 1 --branch b8946 https://github.com/ggml-org/llama.cpp ../llama
+          cmake -S ../llama -B ../llama/out -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+            -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF -DLLAMA_OPENSSL=OFF \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_SERVER=OFF > /dev/null
+          cmake --build ../llama/out -j4 2>&1 | tail -5
+          mkdir -p x86libs; find ../llama/out -name '*.so' -exec cp -v {} x86libs/ \;
       - name: Build previous (main) and current versions with the same key
         run: |
           mkdir -p apks
           git worktree add ../old origin/main
           chmod +x gradlew ../old/gradlew
+          # Both versions get the emulator build settings; app code is untouched.
+          for d in . ../old; do mkdir -p $d/app/src/main/jniLibs/x86_64; cp x86libs/*.so $d/app/src/main/jniLibs/x86_64/; done
+          cp app/build.gradle.kts ../old/app/build.gradle.kts
+          cp app/src/main/cpp/CMakeLists.txt ../old/app/src/main/cpp/CMakeLists.txt
           # Plugin downloads occasionally fail; try again before giving up.
-          build() { for n in 1 2 3; do ./gradlew assembleDebug -q && return 0; sleep 20; done; return 1; }
+          build() { for n in 1 2 3; do ./gradlew assembleDebug -q -PsmokeAbi=x86_64 && return 0; sleep 20; done; return 1; }
           pushd ../old; build; popd
           cp ../old/app/build/outputs/apk/debug/*.apk apks/old.apk
           build

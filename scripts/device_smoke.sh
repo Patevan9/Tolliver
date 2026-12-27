@@ -12,7 +12,9 @@ check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
 db()   { adb shell "run-as $PKG sqlite3 databases/scout_truth.db \"$1\"" 2>&1 | tr -d '\r'; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 crashes() { adb logcat -d -b crash | grep -c "$PKG"; }
-alive()   { [ -n "$(adb shell pidof $PKG)" ]; }
+# A restarted, empty process does not count: one of our screens (or a permission
+# prompt we raised) must be in front.
+alive()   { [ -n "$(adb shell pidof $PKG)" ] && adb shell dumpsys activity activities | grep topResumedActivity | grep -qE "$PKG|permissioncontroller"; }
 onboarded() { adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs; cat > shared_prefs/scout_prefs.xml'" <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><boolean name="$1" value="true" /></map>
@@ -56,7 +58,8 @@ if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
     adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -q "MainActivity\|permissioncontroller\|Settings" && break
     alive || break
   done
-  adb logcat -d -s ScoutBrain:* | tail -30 | tee "$OUT/brain.txt"
+  say "INFO screen in front: $(adb shell dumpsys activity activities | grep topResumedActivity | head -1 | tr -d '\r')"
+  adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* scout_llama:* ScoutLlama:* | tail -40 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   sleep 15; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
   check "app is running with the face up" alive

@@ -16,7 +16,9 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters += "arm64-v8a"
+            // The app ships arm64 only. The emulator smoke test overrides this
+            // (-PsmokeAbi=x86_64) because emulators crash on translated arm64 code.
+            abiFilters += (project.findProperty("smokeAbi") as String?) ?: "arm64-v8a"
         }
         externalNativeBuild {
             cmake {

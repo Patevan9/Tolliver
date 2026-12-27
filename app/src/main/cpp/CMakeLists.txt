@@ -1,7 +1,15 @@
 cmake_minimum_required(VERSION 3.22.1)
 project("scout_llama" LANGUAGES CXX)
 
-set(JNILIB ${CMAKE_SOURCE_DIR}/../jniLibs/arm64-v8a)
+set(JNILIB ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI})
+
+# The shipped arm64 build uses the prebuilt CPU library below. The emulator smoke
+# test supplies its own x86_64 build, whose CPU library has the plain name.
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(GGML_CPU_LIB ggml-cpu-android_armv8.2_2)
+else()
+    set(GGML_CPU_LIB ggml-cpu)
+endif()
 
 add_library(scout_llama SHARED scout_llama_jni.cpp)
 
@@ -20,7 +28,7 @@ target_link_libraries(
         -lllama-common
         -lggml
         -lggml-base
-        -lggml-cpu-android_armv8.2_2
+        -l${GGML_CPU_LIB}
         android
         log
 )
