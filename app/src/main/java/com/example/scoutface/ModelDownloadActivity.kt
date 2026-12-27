@@ -40,7 +40,7 @@ class ModelDownloadActivity : AppCompatActivity() {
         // Hosted as a GitHub Release asset on this repo. Re-upload and update this URL
         // if the model file ever changes or the release is deleted.
         const val MODEL_DOWNLOAD_URL =
-            "https://github.com/Patevan9/Scout/releases/download/model-v1/$MODEL_FILENAME"
+            "https://github.com/Patevan9/Tolliver/releases/download/model-v1/$MODEL_FILENAME"
         private const val PREF_DOWNLOAD_ID = "model_download_id"
         // Minimum byte size for a valid Q4_K_M download — anything below this is
         // truncated. Qwen migration Step 3: the real release asset is
@@ -121,7 +121,7 @@ class ModelDownloadActivity : AppCompatActivity() {
         "Filing away the memories into the JSON cabinet...",
         "Ensuring the \"Secret Handshake\" is properly hidden.",
         "Synchronizing the 1.2x pitch-shift for peak friendliness.",
-        "Reminding the sensors that Nicolas is a friend, not a target.",
+        "Reminding the sensors that the dog is a friend, not a target.",
         "Double-checking the \"Coffee Rule\" (it's exactly \$5.00).",
         "Downloading the \"Calm\" update (Version 1.0.0).",
         "Checking the \"Privacy Promise\" to make sure it's airtight.",
@@ -264,6 +264,10 @@ class ModelDownloadActivity : AppCompatActivity() {
     private fun startDownload() {
         android.util.Log.i("ScoutBrain", "startDownload() called")
         didDownload = true
+        // A retry after a rejected file starts from scratch: without clearing this,
+        // progress and completion would both be ignored and the screen would hang.
+        downloadDone = false
+        showDownloadingStyle()
         val dir = getExternalFilesDir(null) ?: filesDir
         if (getExternalFilesDir(null) == null) {
             android.util.Log.w("ScoutBrain", "getExternalFilesDir(null) returned null — falling back to filesDir")
@@ -328,6 +332,15 @@ class ModelDownloadActivity : AppCompatActivity() {
             .putLong(PREF_DOWNLOAD_ID, downloadId).apply()
 
         pollProgress()
+    }
+
+    // Undoes enterLoadingPhase()'s styling when a retry goes back to downloading.
+    private fun showDownloadingStyle() {
+        if (progressBar.visibility == View.VISIBLE) return
+        progressBar.progress = 0
+        progressBar.visibility = View.VISIBLE
+        percentText.visibility = View.VISIBLE
+        tipContainer.visibility = View.GONE
     }
 
     private fun pollProgress() {
@@ -485,6 +498,13 @@ class ModelDownloadActivity : AppCompatActivity() {
                 return@verifyModelHash
             }
 
+            // The verified internal copy is the only one ever loaded, so the
+            // downloaded original is just 1.1 GB of the owner's storage.
+            getExternalFilesDir(null)?.let { ext ->
+                val leftover = File(ext, MODEL_FILENAME)
+                if (leftover.absolutePath != dest.absolutePath && leftover.exists()) leftover.delete()
+            }
+
             LlamaEngine.loadAsync(modelFile = dest, nCtx = 512, nThreads = 2) { success ->
                 runOnUiThread {
                     if (success) {
@@ -544,6 +564,7 @@ class ModelDownloadActivity : AppCompatActivity() {
     private fun cycleMessage() {
         if (animating) return
         animating = true
+        screenWidth = resources.displayMetrics.widthPixels // the phone may have been unfolded
 
         val slideOut = ObjectAnimator.ofFloat(messageView, "translationX", 0f, -screenWidth.toFloat())
         val fadeOut  = ObjectAnimator.ofFloat(messageView, "alpha", 1f, 0f)

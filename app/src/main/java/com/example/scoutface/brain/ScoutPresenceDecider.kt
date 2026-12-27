@@ -247,11 +247,8 @@ class ScoutPresenceDecider(
 
     /** How long someone must be continuously present, with no conversation, before
      *  the first idle-silence acknowledgment can fire. Deliberately conservative
-     *  for this first version -- easy to shorten once the rhythm's been tested.
-     *
-     *  TEMPORARY SMOKE-TEST VALUE -- restore to 75L * 60L * 1_000L (~75 min)
-     *  once A32 testing confirms the behavior. */
-    private val IDLE_SILENCE_PRESENCE_THRESHOLD_MS = 3L * 60L * 1_000L // ~3 min (TEMP, was ~75 min)
+     *  for this first version -- easy to shorten once the rhythm's been tested. */
+    private val IDLE_SILENCE_PRESENCE_THRESHOLD_MS = 75L * 60L * 1_000L // ~75 min
 
     /** Minimum time since ANY Scout-initiated presence remark -- any category --
      *  before another one can fire. */

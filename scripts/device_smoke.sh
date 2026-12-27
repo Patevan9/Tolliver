@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Runs on a booted emulator (see .github/workflows/device-smoke.yml).
+# usage: device_smoke.sh <old.apk> <new.apk> <output dir>
+# Proves: the update installs over the old app, saved memories survive it, the app
+# opens without crashing, and it survives the screen changing size like a fold.
+set -uo pipefail
+OLD=$1; NEW=$2; OUT=$3; PKG=com.example.scoutface; FAIL=0
+mkdir -p "$OUT"
+say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
+check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
+db()   { adb shell "run-as $PKG sqlite3 databases/scout_truth.db \"$1\"" 2>&1 | tr -d '\r'; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+crashes() { adb logcat -d -b crash | grep -c "$PKG"; }
+alive()   { [ -n "$(adb shell pidof $PKG)" ]; }
+onboarded() { adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs; cat > shared_prefs/scout_prefs.xml'" <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><boolean name="$1" value="true" /></map>
+X
+}
+KEY=$(grep -oP 'PREF_ONBOARDING_DONE\s*=\s*"\K[^"]+' app/src/main/java/com/example/scoutface/OnboardingActivity.kt)
+
+adb logcat -c; adb shell settings put system accelerometer_rotation 1
+say "Device: $(adb shell getprop ro.build.version.release) $(adb shell getprop ro.product.cpu.abilist)"
+check "previous version installs" "adb install -g '$OLD' | grep -q Success"
+onboarded "$KEY"
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 20
+adb shell am force-stop $PKG
+# A name the old app wrote itself, plus a taught memory that must survive.
+db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Scout',1.0,'system_default',1,1,1),('test_friend','favorite_color','teal',1.0,'spoken_teach',1,1,1);"
+db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_before.txt"
+check "test memories written" "grep -q teal '$OUT/db_before.txt'"
+
+check "new version updates over it" "adb install -r -g '$NEW' | grep -q Success"
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 20; shot 1_after_update
+db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_after.txt"
+check "taught memory survived the update" "grep -q 'test_friend|favorite_color|teal' '$OUT/db_after.txt'"
+check "old default name became Tolliver"  "grep -q 'scout|name|Tolliver' '$OUT/db_after.txt'"
+check "app is running after update" alive
+
+PID=$(adb shell pidof $PKG | tr -d '\r')
+adb shell wm size 2184x1968; sleep 5; shot 2_unfolded
+adb shell wm size 2520x1080; sleep 5; shot 3_folded
+adb shell wm size reset; sleep 4
+check "same process survives fold and unfold" "[ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
+
+if [ "${FULL_BRAIN:-0}" = 1 ]; then
+  # The real first run: download the 1.1 GB brain, verify it, load it, see the face.
+  for i in $(seq 1 60); do
+    sleep 15
+    adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -q "MainActivity\|permissioncontroller\|Settings" && break
+    alive || break
+  done
+  adb logcat -d -s ScoutBrain:* | tail -30 | tee "$OUT/brain.txt"
+  sleep 15; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
+  adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
+  check "app is running with the face up" alive
+fi
+
+adb logcat -d -b crash > "$OUT/crash.txt"; adb logcat -d | grep -iE "scout|tolliver|AndroidRuntime" | tail -400 > "$OUT/app_log.txt"
+check "no crashes" "[ \$(crashes) = 0 ]"
+exit $FAIL

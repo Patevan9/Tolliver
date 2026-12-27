@@ -38,7 +38,7 @@ import android.view.GestureDetector
 
 import android.view.MotionEvent
 
-import android.view.WindowInsets
+import androidx.core.view.WindowInsetsCompat
 
 import android.view.WindowManager
 
@@ -89,6 +89,8 @@ import com.example.scoutface.brain.ScoutGeminiManager
 import com.example.scoutface.brain.ScoutWeatherManager
 
 import com.example.scoutface.brain.ScoutPresenceDecider
+import com.example.scoutface.brain.ScoutForgetCommand
+import com.example.scoutface.brain.ScoutSpeakerFocus
 
 import com.example.scoutface.brain.FuzzyNameMatcher
 import com.example.scoutface.brain.ScoutSpeechAvailabilityMonitor
@@ -138,6 +140,8 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.face.Face
+import com.google.mlkit.vision.face.FaceLandmark
 
 import com.google.mlkit.vision.label.ImageLabeler
 
@@ -843,6 +847,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val ANALYSIS_MIN_INTERVAL_MS = 150L
 
+    // Slower cadence for the gaze-only frames taken while he is speaking.
+    private val EYES_ONLY_INTERVAL_MS = 350L
+
     // Scene labeling ("dog," "chair," "person") changes far more slowly than face
     // position, which drives Scout's gaze and needs the full ~7fps analysis cadence
     // above. Throttled separately so the labeler doesn't run on every accepted frame --
@@ -961,11 +968,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val CAMERA_GAP_TOLERANCE_MS = 15_000L // 15 sec
 
     /** How much longer, past the tolerance above, an absence must continue before
-     *  it's confirmed genuine -- worth a "welcome back" on return.
-     *
-     *  TEMPORARY SMOKE-TEST VALUE -- restore to 10L * 60L * 1_000L (~10 min)
-     *  once A32 testing confirms the behavior. */
-    private val MIN_GENUINE_ABSENCE_MS = 60_000L // ~1 min (TEMP, was ~10 min)
+     *  it's confirmed genuine -- worth a "welcome back" on return. */
+    private val MIN_GENUINE_ABSENCE_MS = 10L * 60_000L // ~10 min
 
     /** How long a face must be continuously visible again, after a genuine
      *  absence, before Scout actually speaks. Its own named constant even though
@@ -1462,20 +1466,25 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             }
 
+            // Close the embedder on its own thread, after any embedding already
+            // running there: closing the native interpreter under an active run crashes.
             try {
-
-                faceEmbedder.close()
-
-            } catch (_: Exception) {
-
-            }
-
-            try {
-
+                embedExecutor.execute {
+                    try {
+                        faceEmbedder.close()
+                    } catch (_: Exception) {
+                    }
+                }
                 embedExecutor.shutdown()
-
             } catch (_: Exception) {
-
+            }
+            try {
+                displayListener?.let {
+                    (getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager)
+                        .unregisterDisplayListener(it)
+                }
+                displayListener = null
+            } catch (_: Exception) {
             }
 
             try {
@@ -1798,6 +1807,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             FaceDetectorOptions.Builder()
 
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                // Ids and mouth points let ScoutSpeakerFocus tell who is talking.
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .enableTracking()
 
                 .build()
 
@@ -1821,7 +1833,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     }
 
+    // One start per Activity instance. After a system-initiated recreation both
+    // onCreate() and a redelivered loading-gate result can ask for it.
+    private var systemsStarted = false
+
     private fun startSystems() {
+        if (systemsStarted) return
+        systemsStarted = true
 
         // TTS almost always finishes initializing before the offline brain does; this
         // is the queued boot announcement from onInit() in that case, spoken now that
@@ -2227,9 +2245,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     respond(line)
                 }
                 startSystems()
+            } else if (LlamaEngine.isReady) {
+                startSystems()
+            } else {
+                // They backed out of the loading screen. Without the offline brain
+                // there is only an unresponsive face behind it, so close cleanly;
+                // reopening the app shows the loading screen again.
+                finish()
             }
         }
-
     }
 
     // =======================
@@ -2246,7 +2270,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             val controller = WindowInsetsControllerCompat(window, window.decorView)
 
-            controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+            controller.hide(WindowInsetsCompat.Type.systemBars())
 
             controller.systemBarsBehavior =
 
@@ -2258,7 +2282,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                     try {
 
-                        controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                        controller.hide(WindowInsetsCompat.Type.systemBars())
 
                     } catch (_: Exception) {
 
@@ -2330,10 +2354,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val existing = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME)
 
-        if (existing.isNullOrBlank()) {
+        // An older install stored a former default name ("Scout"/"Patevan"). Move it
+        // on only if the app itself wrote it -- a name the owner taught or typed in
+        // Settings is theirs and is never overwritten.
+        val isFormerDefault = existing in setOf("Scout", "Patevan") &&
+            truthDb.getFactSource(ENTITY_SCOUT, FactKey.NAME) == "system_default"
 
+        if (existing.isNullOrBlank() || isFormerDefault) {
             truthDb.upsertFact(ENTITY_SCOUT, FactKey.NAME, "Tolliver", 1.0f, "system_default")
+        }
 
+        // Settings and onboarding show this copy; keep it equal to the name he uses.
+        val name = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME)
+        if (!name.isNullOrBlank() && scoutPrefs.getString("robot_name", null) != name) {
+            scoutPrefs.edit().putString("robot_name", name).apply()
         }
 
     }
@@ -2449,6 +2483,105 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     }
 
+    private val speakerFocus = ScoutSpeakerFocus()
+
+    @Volatile private var lastVoiceHeardMs = 0L
+
+    // Mouth movement only counts as talking if the mic heard a voice this recently.
+    private val VOICE_RECENT_MS = 700L
+
+    // Time constant for gaze smoothing: quick enough to feel like he noticed you,
+    // slow enough to hide detector jitter. Frame-rate independent.
+    private val GAZE_SMOOTH_TAU_MS = 420f
+
+    private var lastGazeUpdateMs = 0L
+
+    private fun chooseFocusFace(faces: List<Face>, now: Long, replying: Boolean): Face? {
+        val candidates = faces.map { f ->
+            val nose = f.getLandmark(FaceLandmark.NOSE_BASE)?.position
+            val lip = f.getLandmark(FaceLandmark.MOUTH_BOTTOM)?.position
+            val h = f.boundingBox.height()
+            ScoutSpeakerFocus.Face(
+                trackingId = f.trackingId,
+                area = f.boundingBox.width().toFloat() * h,
+                mouthOpen = if (nose != null && lip != null && h > 0)
+                    kotlin.math.hypot(lip.x - nose.x, lip.y - nose.y) / h else null
+            )
+        }
+        val index = speakerFocus.choose(
+            candidates, now,
+            voiceHeard = now - lastVoiceHeardMs < VOICE_RECENT_MS,
+            replying = replying
+        )
+        return faces.getOrNull(index)
+    }
+
+    // Turns a face's place in the camera image into where his eyes point.
+    private fun updateGaze(box: android.graphics.Rect, imgW: Int, imgH: Int, now: Long) {
+        var dx = (box.centerX() - imgW / 2f) / (imgW / 2f)
+        var dy = (box.centerY() - imgH / 2f) / (imgH / 2f)
+        if (abs(dx) < 0.08f) dx = 0f
+        if (abs(dy) < 0.08f) dy = 0f
+        val rawX = (-dx * GAZE_TRACKING_GAIN * IRIS_MAX_X).coerceIn(-IRIS_MAX_X, IRIS_MAX_X)
+        val rawY = (dy * IRIS_MAX_Y).coerceIn(-IRIS_MAX_Y, IRIS_MAX_Y)
+        val dt = (now - lastGazeUpdateMs).coerceIn(0L, 1_000L).toFloat()
+        lastGazeUpdateMs = now
+        val k = 1f - kotlin.math.exp(-dt / GAZE_SMOOTH_TAU_MS)
+        lastGoodGazeX += (rawX - lastGoodGazeX) * k
+        lastGoodGazeY += (rawY - lastGoodGazeY) * k
+        lastGoodFaceSeenMs = now
+
+        if (!gazeEnabled || isThinking && !isSpeaking) return
+        if (abs(lastGoodGazeX - lastSentGazeX) > MIN_GAZE_DELTA ||
+            abs(lastGoodGazeY - lastSentGazeY) > MIN_GAZE_DELTA) {
+            lastSentGazeX = lastGoodGazeX
+            lastSentGazeY = lastGoodGazeY
+            faceView.setGaze(lastGoodGazeX, lastGoodGazeY)
+        }
+    }
+
+    private var cameraAnalysis: ImageAnalysis? = null
+    private var cameraScreenWidthDp = 0
+    private var displayListener: android.hardware.display.DisplayManager.DisplayListener? = null
+
+    // Keeps faces upright for the detector when the phone is turned around. A
+    // half-turn between the two landscape positions is not a configuration change,
+    // so only a display listener reports it.
+    private fun watchDisplayRotation() {
+        if (displayListener != null) return
+        val listener = object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) = syncCameraRotation()
+        }
+        (getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager)
+            .registerDisplayListener(listener, handler)
+        displayListener = listener
+    }
+
+    private fun syncCameraRotation() {
+        @Suppress("DEPRECATION")
+        val rotation = windowManager.defaultDisplay.rotation
+        cameraAnalysis?.let { if (it.targetRotation != rotation) it.targetRotation = rotation }
+    }
+
+    // Opening or closing a foldable arrives here instead of restarting the Activity
+    // (see configChanges in the manifest), so the conversation, the loaded brain and
+    // speech in progress all survive it. The two screens have different front
+    // cameras, so the camera is started again once the fold has settled.
+    private val rebindCameraRunnable = Runnable { if (!isDestroyed) startCamera() }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableFullscreenCompat()
+        syncCameraRotation()
+        if (cameraAnalysis != null && newConfig.smallestScreenWidthDp != cameraScreenWidthDp) {
+            cameraScreenWidthDp = newConfig.smallestScreenWidthDp
+            handler.removeCallbacks(rebindCameraRunnable)
+            handler.postDelayed(rebindCameraRunnable, 600L)
+        }
+    }
+
     private fun startCamera(onBound: () -> Unit = {}) {
 
         val providerFuture = ProcessCameraProvider.getInstance(this)
@@ -2457,6 +2590,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             try {
 
+                if (isDestroyed) return@addListener
                 val camProvider = providerFuture.get()
 
                 camProvider.unbindAll()
@@ -2495,7 +2629,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     // (Gemini in-flight) or speaking (TTS). ML Kit inference is the
                     // largest transient memory consumer, and gaze/greet logic is
                     // already gated off during these states anyway.
-                    if (isThinking || isSpeaking) {
+                    //
+                    // Exception: while speaking he still glances at where the listener is,
+                    // so eye contact holds through a reply. Those frames are infrequent,
+                    // steer the eyes only, and never reach recognition or presence logic.
+                    val eyesOnly = isSpeaking
+                    if (isDestroyed || (isThinking && !eyesOnly) || (eyesOnly && !gazeEnabled)) {
                         img.close()
                         return@setAnalyzer
                     }
@@ -2503,7 +2642,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     // Throttle ML Kit to ~7fps to reduce memory pressure on A32.
                     // Skipped frames cost nothing — just close the buffer and return.
                     val analysisNow = System.currentTimeMillis()
-                    if (analysisNow - lastAnalysisMs < ANALYSIS_MIN_INTERVAL_MS) {
+                    val minIntervalMs =
+                        if (eyesOnly) EYES_ONLY_INTERVAL_MS else ANALYSIS_MIN_INTERVAL_MS
+                    if (analysisNow - lastAnalysisMs < minIntervalMs) {
                         img.close()
                         return@setAnalyzer
                     }
@@ -2526,7 +2667,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     // Scene labels change far more slowly than face position, so the
                     // labeler doesn't need to run on every accepted (~7fps) frame the way
                     // face detection does -- throttled separately via lastLabelMs.
-                    val runLabelerThisFrame = analysisNow - lastLabelMs >= LABEL_MIN_INTERVAL_MS
+                    val runLabelerThisFrame = !eyesOnly && analysisNow - lastLabelMs >= LABEL_MIN_INTERVAL_MS
 
                     // Track async users of this bitmap; recycle when all are done. Only
                     // faceDetector holds a ref on a frame where the labeler is skipped --
@@ -2610,8 +2751,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     faceDetector.process(input)
 
                         .addOnSuccessListener { faces ->
-
+                            // A detection can finish after the Activity is gone; nothing
+                            // below (databases, executors, views) may run then.
+                            if (isDestroyed) {
+                                maybeRecycleBitmap()
+                                return@addOnSuccessListener
+                            }
                             val now = System.currentTimeMillis()
+                            val uprightW = if (rotation == 90 || rotation == 270) bitmapH else bitmapW
+                            val uprightH = if (rotation == 90 || rotation == 270) bitmapW else bitmapH
+                            val focusFace = chooseFocusFace(faces, now, replying = eyesOnly)
+                            if (eyesOnly) {
+                                if (focusFace != null) updateGaze(focusFace.boundingBox, uprightW, uprightH, now)
+                                maybeRecycleBitmap()
+                                return@addOnSuccessListener
+                            }
 
                             // Latched, not overwritten every frame -- see
                             // secondFaceArrivalPendingSinceMs's declaration and
@@ -2639,7 +2793,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                 val secondFace = sortedFaces.getOrNull(1)
 
-                                val b = largest?.boundingBox
+                                // Eyes and direct-address follow the person talking;
+                                // recognition below still uses the largest face.
+                                val b = focusFace?.boundingBox
 
                                 val imgW =
 
@@ -2659,35 +2815,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                     if (abs(dy) < 0.08f) dy = 0f
 
-                                    val correctedDx = dx * GAZE_TRACKING_GAIN
-
-                                    val rawLookX = (-correctedDx * IRIS_MAX_X).coerceIn(
-
-                                        -IRIS_MAX_X,
-
-                                        IRIS_MAX_X
-
-                                    )
-
-                                    val rawLookY =
-
-                                        (dy * IRIS_MAX_Y).coerceIn(-IRIS_MAX_Y, IRIS_MAX_Y)
-
-                                    val smoothFactor = 0.07f
-
-                                    val lookX =
-
-                                        lastGoodGazeX + (rawLookX - lastGoodGazeX) * smoothFactor
-
-                                    val lookY =
-
-                                        lastGoodGazeY + (rawLookY - lastGoodGazeY) * smoothFactor
-
-                                    lastGoodGazeX = lookX
-
-                                    lastGoodGazeY = lookY
-
-                                    lastGoodFaceSeenMs = now
+                                    updateGaze(b, imgW, imgH, now)
 
                                     // Vision-led direct-address gate: does the current largest
                                     // face look like it's actually facing Scout? Extends the
@@ -2695,7 +2823,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                     // condition fails -- every frame is re-evaluated from
                                     // scratch, so there's no accumulating qualifying moments
                                     // across a gap; one disqualifying frame ends the streak.
-                                    val yaw = largest.headEulerAngleY
+                                    val yaw = focusFace.headEulerAngleY
                                     val faceHeightFraction = b.height().toFloat() / imgH
                                     val centerOffset = maxOf(abs(dx), abs(dy))
                                     lastYawDegrees = yaw
@@ -2741,23 +2869,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         (now - directAddressStreakStartMs) >= DIRECT_ADDRESS_SUSTAIN_MS
                                     runOnUiThread { faceView.setAttentive(isAttentive) }
 
-                                    if (gazeEnabled && !isSpeaking && !isThinking) {
 
-                                        val movedEnough =
-                                            abs(lookX - lastSentGazeX) > MIN_GAZE_DELTA ||
-                                            abs(lookY - lastSentGazeY) > MIN_GAZE_DELTA
-
-                                        if (movedEnough) {
-
-                                            lastSentGazeX = lookX
-
-                                            lastSentGazeY = lookY
-
-                                            runOnUiThread { faceView.setGaze(lookX, lookY) }
-
-                                        }
-
-                                    }
 
                                 }
 
@@ -3177,7 +3289,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         !isSpeaking && !isListening) {
 
                                     greetedThisSession = true
-
+                                    faceView.pleasedBeat()
                                     val embedding = lastFaceEmbedding
 
                                     val greetName = if (embedding != null) {
@@ -3307,6 +3419,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                         } else {
 
+                                            // Recorded as sent, so a face returning to the
+                                            // same spot is looked at again.
+                                            lastSentGazeX = 0f
+                                            lastSentGazeY = 0f
                                             faceView.setGaze(0f, 0f)
 
                                         }
@@ -3338,9 +3454,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     androidx.camera.core.CameraSelector.DEFAULT_FRONT_CAMERA,
 
                     analysis
-
                 )
-
+                cameraAnalysis = analysis
+                cameraScreenWidthDp = resources.configuration.smallestScreenWidthDp
+                watchDisplayRotation()
+                syncCameraRotation()
                 Log.i("ScoutCamera", "Camera bound with analysis only.")
 
                 gazeEnabled = false
@@ -3449,6 +3567,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                 val gated = if (mapped < MIC_VISUAL_DEADZONE) 0f else mapped
 
+                if (gated > 0f) lastVoiceHeardMs = lastRecognizerEventMs
                 faceView.setMicLevel(gated)
 
             }
@@ -4172,6 +4291,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 isThinking = false
                 thinkingStartedMs = 0L
                 wantListening = true
+                // The stuck dispatch no longer owns anything; and if it was the boot
+                // line, listening must still be allowed to begin.
+                audibleSpeechDispatchId = 0
+                submittedSpeechDispatchId = 0
+                bootFinishedSpeaking = true
                 faceView.setSpeaking(false)
                 refreshThinkingFaceState()
             }
@@ -4303,7 +4427,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
 
-                override fun onStart(utteranceId: String?) {
+                override fun onStart(utteranceId: String?) { onMainIfAlive {
+
 
                     // TTS lifecycle diagnostics (instrumentation only) -- see
                     // resolveTtsDispatch()'s doc comment. Non-terminal: this
@@ -4331,8 +4456,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     ttsLockoutUntilMs = now + TTS_LOCKOUT_MS
 
                     stopListeningSafe()
-
-                }
+                } }
 
                 // Speaking Mouth v1. Additive to this existing listener --
                 // does not change onStart()/onDone()/onError()/onStop()'s
@@ -4359,23 +4483,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 // mouth animated regardless; this override either drives the
                 // real path or (if unreachable/never called) changes
                 // nothing observable at all.
-                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) { onMainIfAlive {
+
                     val (rangeDispatchId, _) = resolveTtsDispatch(utteranceId)
                     if (!ScoutSpeechDispatchGuard.ownsGlobalSpeakingState(
                             rangeDispatchId, audibleSpeechDispatchId, submittedSpeechDispatchId
-                        )) return
+                        )) return@onMainIfAlive
                     faceView.speechRangePulse(end - start)
-                }
+                } }
 
-                override fun onDone(utteranceId: String?) {
+                override fun onDone(utteranceId: String?) { onMainIfAlive {
+
                     val (doneDispatchId, doneDispatchSource) = resolveTtsDispatch(utteranceId)
                     finishSpeechDispatch(doneDispatchId, doneDispatchSource, ScoutSpeechCompletionPolicy.Kind.NATURAL)
-                }
+                } }
 
-                override fun onError(utteranceId: String?) {
+                override fun onError(utteranceId: String?) { onMainIfAlive {
+
                     val (erroredDispatchId, erroredDispatchSource) = resolveTtsDispatch(utteranceId)
                     finishSpeechDispatch(erroredDispatchId, erroredDispatchSource, ScoutSpeechCompletionPolicy.Kind.ENGINE_ERROR)
-                }
+                } }
 
                 // Tap-to-interrupt v1. Explicit override -- deliberately NOT
                 // relying on UtteranceProgressListener's default onStop()
@@ -4406,7 +4533,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 // specifically so it can't misattribute a DIFFERENT dispatch's
                 // stop to this one -- see that field's own doc comment for the
                 // QUEUE_ADD case this guards against.
-                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { onMainIfAlive {
+
                     val (stoppedDispatchId, stoppedDispatchSource) = resolveTtsDispatch(utteranceId)
                     // Reuses the same id-scoped match ScoutSpeechDispatchGuard
                     // already provides for the pre-dispatch cancellation race
@@ -4419,7 +4547,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     else
                         ScoutSpeechCompletionPolicy.Kind.NATURAL
                     finishSpeechDispatch(stoppedDispatchId, stoppedDispatchSource, kind)
-                }
+                } }
 
             })
 
@@ -4531,6 +4659,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // NORMAL only if the id has no entry at all, which shouldn't happen for
     // any dispatch this Activity itself issued (see ttsDispatchSources'
     // field doc comment).
+    // TTS callbacks arrive on the speech engine's thread, but they drive the speech
+    // recognizer, views and conversation state, all main-thread only. Posting keeps
+    // their order; anything arriving after the Activity is gone is dropped.
+    private fun onMainIfAlive(block: () -> Unit) {
+        runOnUiThread { if (!isDestroyed) block() }
+    }
+
     private fun resolveTtsDispatch(utteranceId: String?): Pair<Int, DiagLog.TtsDispatchSource> {
         val id = utteranceId?.toIntOrNull() ?: lastTtsDispatchId
         val source = ttsDispatchSources[id] ?: DiagLog.TtsDispatchSource.NORMAL
@@ -5672,7 +5807,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (LlamaEngine.isReady) {
 
-            val convo = convoDb.getLastTurns(limit = 2)
+            // The last two exchanges. The newest logged turn is the question being
+            // answered right now, and the message builder adds that itself, so it is
+            // dropped here -- otherwise the model sees the question twice and never
+            // sees what was said before it.
+            val convo = convoDb.getLastTurns(limit = 5).let { turns ->
+                if (turns.lastOrNull()?.first == "user") turns.dropLast(1) else turns
+            }
 
             val scoutName = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"
 
@@ -5716,11 +5857,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val system = """
 ${factsLine}You are $scoutName.
 
-You are a warm, calm companion who lives with the family.
+You are a warm, calm, quick-witted friend who lives with the family.
+Think about what the person really means, then answer that question first, clearly and correctly.
+Use the conversation so far. If they sound sad, tired or excited, respond to that feeling.
 
 You speak out loud, listen through the microphone, and can see through the camera when vision is active.
 
-Always answer as Scout.
+Always answer as $scoutName.
 
 If asked about the user's name, family, or personal facts, answer only using the facts given above. Do not invent names, relationships, or details that aren't listed there.
 
@@ -5740,7 +5883,7 @@ If unsure, say you do not know yet.
 
 Give a warm, natural answer in two or three sentences. Be conversational but concise.
 
-Respond only with Scout's next reply.
+Respond only with $scoutName's next reply.
 """.trimIndent()
 
             // Qwen migration Step 2A -- structured-chat-template-seam: the
@@ -7048,7 +7191,7 @@ Respond only with Scout's next reply.
 
             IntentType.VISION -> handleVisionIntent()
 
-            IntentType.GREET -> handleVoiceBankIntent("GREET")
+            IntentType.GREET -> { faceView.pleasedBeat(); handleVoiceBankIntent("GREET") }
 
             IntentType.HOW_ARE_YOU -> handleVoiceBankIntent("HOW_ARE_YOU")
 
@@ -7111,24 +7254,20 @@ Respond only with Scout's next reply.
 
         // "Scout, forget Elijah" / "forget Diana" — wipes a person's stored face
         // so Scout can re-learn them from scratch.
-        val forgetMatch = Regex("""\bforget\s+([a-z]+)\b""").find(qNorm)
-            ?: Regex("""\byou don'?t know\s+([a-z]+)\b""").find(qNorm)
-        if (forgetMatch != null) {
-            val nameRaw = forgetMatch.groupValues[1]
-            val blockedWords = setOf(
-                "scout", "me", "you", "it", "this", "that", "him", "her",
-                "them", "us", "what", "who", "everything", "nothing", "something"
-            )
-            if (nameRaw !in blockedWords) {
-                val name = nameRaw.replaceFirstChar { it.uppercase() }
-                peopleDb.forgetPerson(name)
-                if (lastKnownFaceName?.equals(name, ignoreCase = true) == true) {
-                    lastKnownFaceName = null
-                    lastFaceEmbedding = null
-                }
-                respond("Okay. I've forgotten $name. Introduce them again whenever you're ready.")
-                return true
+        // Strictly a direct command -- see ScoutForgetCommand: this deletes a saved
+        // face, so "don't forget Diana's birthday" must never reach it.
+        val forgetName = ScoutForgetCommand.parse(
+            qNorm, truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME)
+        )
+        if (forgetName != null) {
+            val name = forgetName.replaceFirstChar { it.uppercase() }
+            peopleDb.forgetPerson(name)
+            if (lastKnownFaceName?.equals(name, ignoreCase = true) == true) {
+                lastKnownFaceName = null
+                lastFaceEmbedding = null
             }
+            respond("Okay. I've forgotten $name. Introduce them again whenever you're ready.")
+            return true
         }
 
         val teach = TeachExtractor.extract(qNorm)
@@ -7151,7 +7290,7 @@ Respond only with Scout's next reply.
                 // Hard blocklist — words that can never be a person’s name.
                 // Catches garbled STT output regardless of which pattern matched.
                 val blockedNames = setOf(
-                    "scout", "time", "okay", "ok", "what", "about", "the", "this",
+                    "scout", "tolliver", "patevan", "time", "okay", "ok", "what", "about", "the", "this",
                     "that", "it", "no", "yes", "yeah", "nope", "not", "now", "then",
                     "on", "off", "good", "great", "fine", "sure", "right", "wrong",
                     "true", "false", "something", "nothing", "anything", "everything",
@@ -7494,8 +7633,8 @@ Respond only with Scout's next reply.
         } else {
             voice.say("PRESENCE_RETURN_GREETING")
         }
+        faceView.pleasedBeat()
         respond(greeting, isPresenceInitiated = true)
-
         // This absence/return cycle is fully resolved -- ready to detect the next one.
         candidateAbsenceLogged = false
         genuineAbsenceMarked = false
