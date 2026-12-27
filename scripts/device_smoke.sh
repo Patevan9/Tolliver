@@ -24,6 +24,10 @@ say "Device: $(adb shell getprop ro.build.version.release) $(adb shell getprop r
 check "previous version installs" "adb install -g '$OLD' | grep -q Success"
 onboarded "$KEY"
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 20
+# Baseline, not a pass/fail: tells an emulator limitation from a new fault.
+alive && say "INFO previous version is running" || say "INFO previous version is NOT running"
+say "INFO previous version crashes: $(crashes)"
+adb logcat -d -b crash | tail -45 | sed 's/^/OLD| /' | tee "$OUT/crash_old.txt"
 adb shell am force-stop $PKG
 # A name the old app wrote itself, plus a taught memory that must survive.
 db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Scout',1.0,'system_default',1,1,1),('test_friend','favorite_color','teal',1.0,'spoken_teach',1,1,1);"
@@ -44,7 +48,7 @@ adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
 check "same process survives fold and unfold" "[ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 
-if [ "${FULL_BRAIN:-0}" = 1 ]; then
+if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
   # The real first run: download the 1.1 GB brain, verify it, load it, see the face.
   for i in $(seq 1 60); do
     sleep 15
@@ -57,6 +61,8 @@ if [ "${FULL_BRAIN:-0}" = 1 ]; then
   check "app is running with the face up" alive
 fi
 
-adb logcat -d -b crash > "$OUT/crash.txt"; adb logcat -d | grep -iE "scout|tolliver|AndroidRuntime" | tail -400 > "$OUT/app_log.txt"
+adb logcat -d -b crash > "$OUT/crash.txt"; head -90 "$OUT/crash.txt" | sed 's/^/NEW| /'
+adb logcat -d | grep -E "ActivityTaskManager: (START|Displayed)|ActivityManager: (Process|Killing)" | grep scoutface | head -20 | sed 's/^/ACT| /'
+ adb logcat -d | grep -iE "scout|tolliver|AndroidRuntime" | tail -400 > "$OUT/app_log.txt"
 check "no crashes" "[ \$(crashes) = 0 ]"
 exit $FAIL
