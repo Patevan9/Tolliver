@@ -40,7 +40,9 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - Building this branch in the same Android Studio that built the installed app uses the same key and keeps memories.
 
 ## Test results
-See the latest section of `Scout_Master_Summary.md`.
+- Local `brain/` tests: 700 pass.
+- GitHub build + all unit tests: green at `96ace4c`.
+- Emulator (update over `main`, fold sizes, first run): first run in progress.
 
 ## Exact next step
 1. Check both GitHub runs for the newest commit on this branch and fix anything red.

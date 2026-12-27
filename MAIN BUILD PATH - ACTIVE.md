@@ -1,9 +1,8 @@
-Last updated: August 20, 2026
-Based on commit: 52bbc1c95a02db6699d4fb8a3936a3641809a5f2
-Status: Partially current — the PR #1 item below was verified stale (PR #1 merged
-July 30, 2026, commit `b5b5388`) and corrected August 20, 2026. Everything else in
-this document was last verified July 29, 2026 and was NOT independently re-checked
-in this pass — confirm before relying on it.
+Last updated: December 27, 2026
+Based on branch: `claude/youthful-ride-y8pb92` (Finish Mode, not merged to `main`)
+Status: Current Priorities, In Progress and Next Recommended Tasks updated December 27,
+2026. Current Blockers and the rest of Parked Ideas were not re-checked in this pass.
+Resume point: `HANDOFF.md`.
 
 # Scout — Main Build Path (Active)
 
@@ -13,8 +12,8 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## Current Priorities
 
-1. **Restore presence-layer thresholds to production values.** Both presence moments currently ship with deliberately-lowered thresholds left over from A32 smoke-testing (see In Progress below) — they need to be confirmed working at those values on-device, then restored to their intended production numbers.
-2. **Fold 7 dedicated stability testing.** All recent testing (A32 crash root-causing, presence-layer smoke tests, startup-gate testing) has been on the Galaxy A32. The Fold 7 is Scout's primary target device but hasn't had its own dedicated validation session recently.
+1. **First real use on the Galaxy Fold 7.** The Finish Mode branch needs a hands-on session: eye contact, who-is-talking, voice, face recognition, folding, speed and battery. None of that can be proven on an emulator.
+2. **Settle signing before installing.** An update keeps memories only if it is signed with the same key as the app already on the phone. See `HANDOFF.md`.
 
 ---
 
@@ -28,10 +27,8 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## In Progress
 
-- **Presence Layer smoke-test values, awaiting restoration**:
-  - `ScoutPresenceDecider.IDLE_SILENCE_PRESENCE_THRESHOLD_MS` — currently ~3 minutes; production value is ~75 minutes (labeled inline with the restore value).
-  - `MainActivity.MIN_GENUINE_ABSENCE_MS` — currently ~1 minute; production value is ~10 minutes (labeled inline with the restore value).
-  - Diagnostic logging added for both moments (tag `ScoutPresenceDebug`) is also labeled temporary and should be removed or gated once behavior is confirmed.
+- **Presence Layer**: production values restored on the Finish Mode branch (75 minutes and 10 minutes). Diagnostic logging (tag `ScoutPresenceDebug`) is still there and should be removed or gated once behavior is confirmed on the phone.
+- **Speaker focus** (`ScoutSpeakerFocus`): thresholds are reasoned, not tuned. They need real faces and voices.
 - **Listening-reminder thresholds** (yaw tolerance, minimum face-height fraction, center-offset bound, sustain duration) are explicitly conservative test values, not final — tuning needs real-world evidence from an actual family conversation before they're considered settled.
 - **`MainActivity.kt` decomposition** — the `brain` package split (intent routing, fact extraction, entity resolution, memory gating, prompt building already pulled out) is the intended direction; most of `MainActivity`'s remaining logic (camera, speech, presence orchestration) hasn't been extracted yet. `startCamera()` (~745 lines, six responsibilities in one function) is the single largest concrete target — see `MainActivity Cleanup.md` §1. Not started; recommended as its own dedicated session given the size and risk of behavioral regression.
 
@@ -43,7 +40,6 @@ Deliberately not being worked on right now, either by explicit hold or because t
 
 - **Barge-in** (interrupting Scout mid-speech) — deliberately disabled. Caused a runaway interruption loop in earlier testing. Status: parked, not attempted again without a redesign.
 - **Mike Forst (Amazon Astro) expert feedback** — contacted, responded positively, feedback still pending via email/call. When it arrives, it should inform `ScoutFaceView`'s animation timing, `ScoutPresenceDecider`'s social timing, and Scout's identity/response philosophy. Do not make changes in this area without his input in the meantime.
-- **Settings robot-rename feature is disconnected from actual identity** — confirmed (not yet fixed, holding per explicit instruction): `SettingsActivity`'s rename control writes to a `robot_name` preference that nothing else reads; every actual spoken self-identification reads a separate TruthDb fact. Renaming Scout via Settings currently does nothing outside the Settings screen itself. Deliberately not fixed yet — flagged for a future decision on which one should be the source of truth.
 - **OpenAI/Claude client wiring** — keys can be saved via `ApiKeySetupActivity` (encrypted correctly) but no HTTP client exists for either provider; only Gemini is wired end-to-end. Hidden from the provider picker (`Provider.isAvailable = false`) until this is built.
 - **Proposal Sandbox** — a "Want me to remember that?" confirmation step before Scout commits a taught fact. Not built.
 - **Permanent vs. temporary memory sorting.** Not built.
@@ -59,9 +55,8 @@ Deliberately not being worked on right now, either by explicit hold or because t
 
 In rough priority order:
 
-1. Confirm presence-layer behavior at current smoke-test thresholds on-device, then restore both to production values and remove/gate the temporary debug logging.
-2. Dedicated Fold 7 stability session.
+1. Fold 7 hands-on session with the Finish Mode build, then fix what it shows.
+2. Merge the Finish Mode branch once Patrick approves.
 3. Low-risk, high-value cleanup pass: delete confirmed dead code (`ScoutDatabase.kt`, `PersonEntity.kt`, `VisionLabelFilter.kt`) and the now-unused Gradle dependencies (`androidx.room:*`, `com.squareup.okhttp3:okhttp`) — verified unused, no behavior risk. See `MainActivity Cleanup.md` §3.
-4. Decide the fate of the disconnected Settings robot-rename control (fix the wiring, or remove the control) — currently misleading to a user who tries it.
-5. Plan the `startCamera()` decomposition as its own dedicated session once the above is settled.
-6. Prepare Play Store listing assets (description, screenshots, content rating) and the in-app Open Source Credits screen ahead of any real store submission.
+4. Plan the `startCamera()` decomposition as its own dedicated session once the above is settled.
+5. Prepare Play Store listing assets (description, screenshots, content rating) and the in-app Open Source Credits screen ahead of any real store submission.

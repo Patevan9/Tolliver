@@ -1,8 +1,9 @@
 # Project Scout — Master Project Summary
 
-Last updated: August 20, 2026
-Based on commit: 822a3095174e28c77f7b001ee12ad68c3e174858
-Status: Current. This pass adds PRs #60–62 (all merged) — the weather TODAY-routing
+Last updated: December 27, 2026
+Based on branch: `claude/youthful-ride-y8pb92` (not merged)
+Status: The December 27, 2026 entry is new. PRs #63–#90 have no entry here; see GitHub.
+The previous pass (August 20, 2026, commit 822a3095174e28c77f7b001ee12ad68c3e174858) added PRs #60–62 (all merged) — the weather TODAY-routing
 fix (PR #60), id-scoped stale-generation invalidation for the Busy-Brain
 generation-ownership race (PR #61), and the bundled Local Language Pack v1 (PR
 #62). All three independently re-verified post-merge (byte-identical to the
@@ -13,10 +14,24 @@ c584fe91743858ce529e0870141fbdf880938922 — it cannot confirm or account for
 PRs #56–59 if they exist; reconcile against GitHub directly before treating this
 as a complete history.
 
-**Version 64**
+**Version 65**
 
 Upload this document at the start of every new Claude or ChatGPT conversation about Scout.
 This is the single source of truth.
+
+---
+
+## December 27, 2026 — Finish Mode: Test Build for the Galaxy Fold 7 (NOT merged to `main`)
+
+Branch `claude/youthful-ride-y8pb92`, built on `main` at `61f27c9`. Full list, decisions, test method and next step: `HANDOFF.md`.
+
+- **Combined** open PRs #91, #92, #93, #94. #88 skipped as superseded by #91.
+- **Face** restyled to the owner's reference video; eyes hold contact while speaking and follow the person talking (`ScoutSpeakerFocus`).
+- **Owner decision:** the owner asked for this face and gaze work directly on December 27, 2026. That replaces the older "wait for Mike Forst's input" hold for these changes only.
+- **Memory safety:** "don't forget <name>..." no longer deletes that person (`ScoutForgetCommand`); "my wife is cooking" no longer replaces her name.
+- **Conversation:** the offline brain now receives the previous two exchanges instead of a duplicate of the current question.
+- **Stability:** fold/unfold no longer restarts the app; download retry, shutdown, speech-callback and boot-speech faults fixed.
+- **Tests:** 700 local `brain/` tests pass. GitHub build and unit tests green at `96ace4c`. Emulator results are recorded in `HANDOFF.md`. Nothing here has run on a real Fold 7 yet.
 
 ---
 
