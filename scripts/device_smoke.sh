@@ -123,7 +123,9 @@ for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
 PY
 )
     [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
-    adb shell input swipe 600 560 600 260 400; sleep 2  # inside a 1280x640 screen
+    # Half-way up the real screen, whatever its size (the emulator's is only 640x320).
+    read -r W H < <(python3 -c "import sys; from PIL import Image; print(*Image.open(sys.argv[1]).size)" "$OUT/8_settings.png")
+    adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*40/100)) 500; sleep 2
   done
   say "INFO button not found: $1; in front: $(front); $(tr '\n' ' ' < "$OUT/dump.txt" | cut -c1-150)"
   grep -oE ' text="[^"]+"' "$OUT/ui.xml" | head -30 | sed 's/^/TXT| /'
