@@ -129,3 +129,6 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Settings, Reset Memory Layers now also clears `person_embeddings`; before, he could still recognise people after a reset.
 - 801 unit tests pass. The new smoke step damages the memory file on purpose; **do not send test 6 (versionCode 1006) until that step has passed.**
 - Open question for Patrick: Reset Memory Layers says it erases "learned memories", but it only erases faces. Facts, habits, conversations and journal stay. Erase them too, or change the wording?
+- Smoke run `52381023178`, update job: all passed. The memory file was damaged on purpose on an Android 14 emulator and the taught fact came back.
+- Test 6 (versionCode 1006), app code from `9c479d5`, same certificate and permissions, unrestricted, sent to Patrick in the chat. SHA-256 `e84772ea0721e640e7ceb30c24dd2761f3a43897fe6daf211be5c04a541ee2bd`. **Next APK: trialVersion 1007 or higher.**
+- Waiting on Patrick: phone feedback (heat over 30 minutes, movement) and the Reset Memory question.
