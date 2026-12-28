@@ -2530,6 +2530,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         lastGoodGazeX += (rawX - lastGoodGazeX) * k
         lastGoodGazeY += (rawY - lastGoodGazeY) * k
         lastGoodFaceSeenMs = now
+        faceView.setPersonPresent(true)
 
         if (!gazeEnabled || isThinking && !isSpeaking) return
         if (abs(lastGoodGazeX - lastSentGazeX) > MIN_GAZE_DELTA ||
@@ -3408,6 +3409,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 returnStabilizingSinceMs = 0L // cancel any in-progress return stabilization
 
                                 val holdAge = now - lastGoodFaceSeenMs
+                                if (holdAge > FACE_LOST_HOLD_MS) faceView.setPersonPresent(false)
 
                                 if (gazeEnabled && !isSpeaking && !isThinking) {
 
@@ -3577,6 +3579,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 lastRecognizerEventMs = System.currentTimeMillis()
 
                 isCapturingSpeech = true
+
+                faceView.setHearing(true)
 
             }
 

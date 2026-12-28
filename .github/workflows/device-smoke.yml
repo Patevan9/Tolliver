@@ -117,4 +117,4 @@ jobs:
         with:
           name: device-smoke-${{ matrix.name }}
           path: smoke-out/
-          retention-days: 14
+          retention-days: 3

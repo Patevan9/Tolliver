@@ -63,7 +63,7 @@ jobs:
           name: scout-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
       - name: Upload unit test results
         if: always()
@@ -71,4 +71,4 @@ jobs:
         with:
           name: unit-test-results
           path: app/build/test-results/testDebugUnitTest/
-          retention-days: 14
+          retention-days: 3

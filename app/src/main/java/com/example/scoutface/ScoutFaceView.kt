@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.View
 import com.example.scoutface.brain.ExpressionPose
+import com.example.scoutface.brain.ScoutBodyLanguage
 import com.example.scoutface.brain.ScoutExpressionLayer
 import com.example.scoutface.brain.ScoutExpressionPose
 import com.example.scoutface.brain.ScoutExpressionPriority
@@ -66,7 +67,16 @@ class ScoutFaceView @JvmOverloads constructor(
         }
     }
     fun setListening(s: Boolean) = setOnUiThread {
+        if (!s) vHearing = false
         if (vListening != s) { vListening = s; requestActiveFrame() }
+    }
+    /** Someone is actually talking, as opposed to the microphone merely being open. */
+    fun setHearing(h: Boolean) = setOnUiThread {
+        if (vHearing != h) { vHearing = h; requestActiveFrame() }
+    }
+    /** A face is in view. Separate from setGaze(): someone straight ahead is also gaze 0, 0. */
+    fun setPersonPresent(p: Boolean) = setOnUiThread {
+        if (vPersonPresent != p) { vPersonPresent = p; requestActiveFrame() }
     }
     fun setThinking(s: Boolean) = setOnUiThread {
         if (vThinking != s) { vThinking = s; requestActiveFrame() }
@@ -138,6 +148,7 @@ class ScoutFaceView @JvmOverloads constructor(
         )
         speechRangeImpulse = max(speechRangeImpulse, magnitude)
         speechRangeEstablished = true
+        body.onWord(System.currentTimeMillis())
         requestActiveFrame()
     }
     fun setBatteryLevel(pct: Int) = setOnUiThread {
@@ -346,6 +357,10 @@ class ScoutFaceView @JvmOverloads constructor(
         faceIdleDriftTargetX = 0f; faceIdleDriftTargetY = 0f
         nextFaceDriftAt = 0L
         headTurn = 0f; headTilt = 0f
+        headTurnStep = 0f; headTiltStep = 0f
+        listenAmount = 0f; thinkAmount = 0f; gazeShiftSeen = false
+        vHearing = false
+        body.reset()
         blinkDipY = 0f; blinkBrowRelax = 0f
 
         // FIX 3: reset wave gate
@@ -638,6 +653,17 @@ class ScoutFaceView @JvmOverloads constructor(
     // after them. headTurn is -1 (left) to 1 (right), headTilt -1 (up) to 1 (down); see ScoutHeadTurn.
     private var headTurn = 0f
     private var headTilt = 0f
+    private var headTurnStep = 0f
+    private var headTiltStep = 0f
+
+    // Nods, leans, accents and glances. listenAmount/thinkAmount fade the listening and
+    // thinking looks in and out, so nothing snaps when the microphone restarts.
+    private val body = ScoutBodyLanguage()
+    private var vHearing = false
+    private var vPersonPresent = false
+    private var listenAmount = 0f
+    private var thinkAmount = 0f
+    private var gazeShiftSeen = false
 
     // Secondary blink motion: face dips + brows relax when a blink fires
     private var blinkDipY      = 0f
@@ -666,6 +692,9 @@ class ScoutFaceView @JvmOverloads constructor(
 
     private var idleMode   = false
     private val idleTickMs = 120L
+    private val BODY_LEAN_DEGREES = 3.2f
+    // During a nod the eyes stay on the person while the head moves around them.
+    private val NOD_EYE_HOLD = 34f
 
     // ======================================================
     //  COLORS
@@ -918,7 +947,7 @@ class ScoutFaceView @JvmOverloads constructor(
         // both are exactly 0f, same as today.
         val tiltLid = ScoutHeadTurn.tiltLid(headTilt)
         c.save()
-        c.rotate(headTurn * ScoutHeadTurn.MAX_LEAN_DEGREES, faceCx, faceCy)
+        c.rotate(headTurn * ScoutHeadTurn.MAX_LEAN_DEGREES + body.lean * BODY_LEAN_DEGREES, faceCx, faceCy)
         turned(c, faceCx, faceCy, -eyeSep) {
             drawEye(c, leftGeom, blinkL, lidDroopL + tiltLid, lowerL, now, currentPose.upperLidClosureDeltaL)
             drawBrow(c, leftGeom, side = -1)
@@ -935,7 +964,7 @@ class ScoutFaceView @JvmOverloads constructor(
     // Draws one feature where it belongs once the head has turned.
     private inline fun turned(c: Canvas, faceCx: Float, faceCy: Float, offset: Float, forward: Float = 1f, tiltForward: Float = 1f, draw: () -> Unit) {
         c.save()
-        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), faceCy + ScoutHeadTurn.tiltShift(headTilt, tiltForward))
+        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), faceCy + ScoutHeadTurn.tiltShift(headTilt + body.nod, tiltForward))
         c.scale(ScoutHeadTurn.widthAfter(offset, headTurn), ScoutHeadTurn.sizeAfter(offset, headTurn))
         c.translate(-(faceCx + offset), -faceCy)
         draw()
@@ -1044,7 +1073,7 @@ class ScoutFaceView @JvmOverloads constructor(
         // exact technique: thinkGazeY is already added the same way, one
         // line below.
         val irisCx = eye.cx + inwardBias + lookX * 1.10f + saccadeX + focusBreath + microTremorX + currentPose.gazeOffsetX
-        val irisCy = eye.cy + lookY * 0.88f + saccadeY + thinkGazeY + focusBreath * 0.35f + microTremorY + currentPose.gazeOffsetY
+        val irisCy = eye.cy + lookY * 0.88f + saccadeY + thinkGazeY - body.nod * NOD_EYE_HOLD + focusBreath * 0.35f + microTremorY + currentPose.gazeOffsetY
 
         drawIris(c, irisCx, irisCy, irisR, lookX, lookY)
 
@@ -1249,10 +1278,10 @@ class ScoutFaceView @JvmOverloads constructor(
     // ======================================================
     private fun drawBrow(c: Canvas, eye: EyeGeom, side: Int) {
 
-        val listeningLift = if (vListening) 20f else 0f
+        val listeningLift = listenAmount * 20f + body.brow
         val browAsym = if (side < 0) 30f else 4f
-        val thinkingLift = if (vThinking) {
-            if (side > 0) 38f + sin(System.currentTimeMillis() / 900.0).toFloat() * 3f else 0f
+        val thinkingLift = if (side > 0) {
+            thinkAmount * (38f + sin(System.currentTimeMillis() / 900.0).toFloat() * 3f)
         } else 0f
         val tiredDrop     = if (vBatteryPct < 20) 8f else 0f
 
@@ -1298,13 +1327,11 @@ class ScoutFaceView @JvmOverloads constructor(
         val x2   = eye.cx + bw
 
         // Curious look: inner edges raise slightly, outer edges relax → questioning arch
-        val thinkInward = if (vThinking) {
-            if (side < 0) 2f else -2f
-        } else 0f
-        val thinkInnerLift = if (vThinking && side < 0) 6f else 0f
+        val thinkInward = thinkAmount * if (side < 0) 2f else -2f
+        val thinkInnerLift = if (side < 0) thinkAmount * 6f else 0f
 
         // thinkTilt < 0 on right brow: inner end (x1) goes UP → curious arch
-        val thinkTilt = if (vThinking && side > 0) -18f else 0f
+        val thinkTilt = if (side > 0) thinkAmount * -18f else 0f
 
         val y1: Float
         val y2: Float
@@ -1370,12 +1397,12 @@ class ScoutFaceView @JvmOverloads constructor(
             uncertain -> -currentPose.mouthCornerR
             pleased   -> currentPose.mouthCornerR
             else      -> 0f
-        } + currentPose.mouthOpenBiasR + if (vThinking) 5f else 0f
+        } + currentPose.mouthOpenBiasR + thinkAmount * 5f
 
         // A smile widens and deepens the curve; uncertainty flattens it.
         val smile = if (uncertain) 0f else (cornerL + cornerR) * 0.5f
-        val halfW = (if (vThinking) 74f else 96f) + smile * 2.4f - 6f * open
-        val restDepth = if (vThinking) 16f else 34f
+        val halfW = (96f - 22f * thinkAmount) + smile * 2.4f - 6f * open
+        val restDepth = 34f - 18f * thinkAmount
         val depth = (restDepth + smile * 1.5f - if (uncertain) currentPose.mouthCornerL * 2f else 0f)
             .coerceAtLeast(6f)
 
@@ -1820,12 +1847,15 @@ class ScoutFaceView @JvmOverloads constructor(
 
         // The head follows the eyes: quick enough to read as one look, late enough
         // that the eyes clearly lead. Thinking glances are short, so it is faster there.
-        val headTau = if (vThinking) 220f else 420f
-        headTurn += (ScoutHeadTurn.amount(lookX, 80f) - headTurn) * smoothAlpha(dtMs, headTau)
+        // Two steps each, so the head eases into a turn instead of starting at full speed.
+        val headTau = if (vThinking) 130f else 230f
+        headTurnStep += (ScoutHeadTurn.amount(lookX, 80f) - headTurnStep) * smoothAlpha(dtMs, headTau)
+        headTurn += (headTurnStep - headTurn) * smoothAlpha(dtMs, headTau)
         // Talking while looking down: the head dips less, so a wide-open mouth stays on screen.
         val tiltWanted = ScoutHeadTurn.amount(lookY, 54f)
         val tiltTarget = if (vSpeaking && tiltWanted > 0f) tiltWanted * 0.35f else tiltWanted
-        headTilt += (tiltTarget - headTilt) * smoothAlpha(dtMs, headTau)
+        headTiltStep += (tiltTarget - headTiltStep) * smoothAlpha(dtMs, headTau)
+        headTilt += (headTiltStep - headTilt) * smoothAlpha(dtMs, headTau)
 
         // FIX 2: spring tuned for snappier iris motion.
         // springK 0.24 → 0.28 — faster acceleration toward gaze target.
@@ -1848,23 +1878,34 @@ class ScoutFaceView @JvmOverloads constructor(
 
         // Speaking keeps eye contact: MainActivity keeps reporting where the
         // listener is during a reply, so the eyes follow instead of re-centring.
+        body.update(
+            now, dtMs, hearing = vHearing, speaking = vSpeaking, thinking = vThinking || vDownloading,
+            personPresent = vPersonPresent, attentive = vAttentive,
+            pleased = now < pleasedPulseUntilMs, uncertain = now < uncertainPulseUntilMs,
+            tired = vBatteryPct < 20
+        )
+        // An open microphone is a quiet readiness; a voice brings his full attention.
+        val listenTarget = if (vHearing) 1f else if (vListening) 0.35f else 0f
+        listenAmount += (listenTarget - listenAmount) * smoothAlpha(dtMs, if (listenTarget > listenAmount) 260f else 700f)
+        thinkAmount += ((if (vThinking) 1f else 0f) - thinkAmount) * smoothAlpha(dtMs, 240f)
+
         val targetX = if (vDownloading) {
             0f
         } else {
-            if (vThinking) thinkGazeX + idleDriftX * 0.3f else vLookTargetX + idleDriftX + thinkingScanX
+            if (vThinking) thinkGazeX + idleDriftX * 0.3f else vLookTargetX + idleDriftX + thinkingScanX + body.lookX
         }
 
         val targetY = if (vDownloading) {
             0f
         } else {
-            if (vThinking) thinkGazeY + idleDriftY * 0.5f else vLookTargetY + idleDriftY
+            if (vThinking) thinkGazeY + idleDriftY * 0.5f else vLookTargetY + idleDriftY + body.lookY
         }
 
         if (vThinking || vDownloading || vSpeaking) {
             lookVX = 0f
             lookVY = 0f
-            lookX += (targetX - lookX) * 0.08f
-            lookY += (targetY - lookY) * 0.08f
+            lookX += (targetX - lookX) * smoothAlpha(dtMs, 190f)
+            lookY += (targetY - lookY) * smoothAlpha(dtMs, 190f)
         } else {
             // Semi-implicit Euler: damping divided out rather than subtracted — stable at any
             // frame time. Explicit Euler oscillates (velocity sign-flips) when dampK*dtScale > 1,
@@ -1881,12 +1922,20 @@ class ScoutFaceView @JvmOverloads constructor(
         lookX = lookX.coerceIn(-80f, 80f)
         lookY = lookY.coerceIn(-55f, 55f)
 
+        val shift = abs(targetX - lookX) + abs(targetY - lookY)
+        if (shift < 8f) gazeShiftSeen = false
+        else if (shift > 26f && !gazeShiftSeen) {
+            gazeShiftSeen = true
+            if (!blinking && nextBlinkAt != 0L && body.blinkOnGazeShift(now, shift)) nextBlinkAt = now
+        }
+
         if (nextBlinkAt == 0L) nextBlinkAt = now + Random.nextLong(2800, 6500)
         if (now >= nextBlinkAt && !blinking) {
             val isFollowUp = pendingDoubleBlink
             pendingDoubleBlink = false
 
             blinking      = true
+            body.onBlink(now)
             blinkPhaseL   = 0f
             blinkPhaseR   = 0f
             blinkLead     = if (Random.nextBoolean()) -1 else 1
@@ -1948,8 +1997,8 @@ class ScoutFaceView @JvmOverloads constructor(
                 blinkR *= 0.18f
             }
         } else {
-            blinkL *= 0.76f
-            blinkR *= 0.76f
+            blinkL -= blinkL * smoothAlpha(dtMs, 58f)
+            blinkR -= blinkR * smoothAlpha(dtMs, 58f)
         }
 
         // Secondary blink motion decays back to rest after each blink
@@ -2042,7 +2091,9 @@ class ScoutFaceView @JvmOverloads constructor(
     }
 
     private fun scheduleNextFrame(now: Long) {
-        val movingGaze     = abs(vLookTargetX - lookX) > 0.6f || abs(vLookTargetY - lookY) > 0.6f
+        val movingBody     = body.isMoving || vHearing || thinkAmount > 0.01f ||
+                abs(listenAmount - (if (vHearing) 1f else if (vListening) 0.35f else 0f)) > 0.01f
+        val movingGaze     = movingBody || abs(vLookTargetX - lookX) > 0.6f || abs(vLookTargetY - lookY) > 0.6f
         val movingSpring   = abs(lookVX) > 0.1f || abs(lookVY) > 0.1f
         val movingSaccade  = abs(saccadeX) > 0.3f || abs(saccadeY) > 0.3f
         val movingBrow     = abs(browMicroY - browMicroTarget) > 0.3f

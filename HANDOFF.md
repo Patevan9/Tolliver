@@ -74,3 +74,11 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 - Brain download damage: twice on an Android 13 emulator (`be2dfcb`, `486bc41`) the download finished at full size with wrong contents. The `caf09d0` failed-download guess did not explain it and the cause is still unknown. `brain/ModelRepair.kt` now finds damaged 8 MB pieces with `assets/brain_pieces.txt` and re-fetches only those; the full SHA-256 check still decides. If the model file ever changes, regenerate `brain_pieces.txt` along with `MODEL_SHA256`. The version on Patrick's phone (test 1) does not have this.
 - Emulator, `6f0a70e` (nine directions, self-repair): a deliberately damaged brain file was mended and loaded past the hash check; face drawn on Android 13 and 14, no app crash logged. Three face checks still read FAIL. Pictures printed in the log explain the Android 14 one: his face is there, dimmed behind Android's own "full screen" tip and a system prompt. Others were a blink and a black change of screen. In the `mend-13` job the emulator died during the unfolded picture. `486bc41` failed the same check without pictures, so it probably had the same cause.
 - Test version 3 is ready to build, sign and publish once Patrick approves the publishing route.
+
+## Checkpoint: body language (December 28, 2026)
+- Patrick reports that Tolliver loads and answers on the phone (test version 1).
+- `brain/ScoutBodyLanguage.kt`: nods while someone talks to him, phrase accents, brief glances away in long replies, leans, looking around when alone, blinks on long gaze shifts. All randomly spaced and small; background talk alone earns no nods. Tuning constants are in that file, plus `BODY_LEAN_DEGREES` and `NOD_EYE_HOLD` in `ScoutFaceView`.
+- Fixed in `ScoutFaceView`: brows and mouth snapped when listening or thinking changed (the microphone restarts often), and three animations ran by frame count, so they were faster on a 120 Hz screen.
+- `MainActivity` now tells the face when a voice starts (`setHearing`) and whether a face is in view (`setPersonPresent`).
+- GitHub storage: test artifacts are kept 3 days instead of 14. About 800 MB of older ones expire on their own.
+- Delivery plan: build and sign in the cloud session and send the APK to Patrick directly in the chat. This needs `dl.google.com` allowed in the environment. No GitHub release is involved.
