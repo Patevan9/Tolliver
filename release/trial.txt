@@ -1,0 +1,10 @@
+**Tolliver New - early test version**
+
+Installs as a separate app beside any Tolliver you already have. It does not touch the other app or its memories.
+
+- For 64-bit Android phones, Android 8 or newer
+- Needs about 2.6 GB free during first setup, and Wi-Fi: it downloads a 1.1 GB offline brain once
+- Starts with no memories
+- Keep only one Tolliver open at a time
+
+This is a test version. Expect rough edges.
