@@ -110,7 +110,9 @@ check "app is running after the restore" alive
 tap() {
   local xy
   for n in 1 2 3 4 5 6; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml"
+    # Removed first: a failed dump must not leave the previous screen to be tapped.
+    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > "$OUT/dump.txt" 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
     xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
 import re,sys
 for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
@@ -120,20 +122,28 @@ for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
         if y2>y1: print((x1+x2)//2,(y1+y2)//2); break
 PY
 )
-    [ -n "$xy" ] && { adb shell input tap $xy; sleep 2; return 0; }
-    adb shell input swipe 900 800 900 300 300; sleep 1
+    [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
+    adb shell input swipe 900 800 900 300 300; sleep 2
   done
-  say "INFO button not found: $1"; return 1
+  say "INFO button not found: $1; in front: $(front); $(tr '\n' ' ' < "$OUT/dump.txt" | cut -c1-150)"
+  grep -oE ' text="[^"]+"' "$OUT/ui.xml" | head -30 | sed 's/^/TXT| /'
+  shot lost; python3 - "$OUT/lost.png" <<'PY'
+import sys,base64,io
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((640,640)); b=io.BytesIO(); im.save(b,'JPEG',quality=60)
+print("LOST|"+base64.b64encode(b.getvalue()).decode())
+PY
+  return 1
 }
 adb shell am force-stop $PKG
 db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Buddy',1.0,'user_setting',1,1,1);"
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 14; PID=$(adb shell pidof $PKG | tr -d '\r')
 adb shell "run-as $PKG sh -c 'echo {} > files/scout_export_1.json; echo {} > files/scout_habits.json'"
 adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
-tap "My Household" && tap "Reset Memory"; shot 9_reset_warning
-tap "Continue"; shot 10_reset_final
+tap "My Household" && tap "Reset Memory" && tap "Continue"; REACHED=$?; shot 10_reset_final
+check "both warnings were shown" "[ $REACHED = 0 ]"
 check "nothing is erased before the last button" "db 'SELECT value FROM entity_memory;' | grep -q teal"
-tap "Erase everything"; sleep 18; shot 11_after_reset
+[ $REACHED = 0 ] && tap "Erase everything"; sleep 18; shot 11_after_reset
 db "SELECT entity,fact_key,value FROM entity_memory;" | tee "$OUT/db_reset.txt"
 check "taught memory was erased" "grep -q 'scout|name' '$OUT/db_reset.txt' && ! grep -q teal '$OUT/db_reset.txt'"
 check "the name he was given was kept" "grep -q 'scout|name|Buddy' '$OUT/db_reset.txt'"
