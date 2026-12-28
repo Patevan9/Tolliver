@@ -16,11 +16,12 @@ class ScoutHeadTurnTest {
     @Test fun `looking left moves every feature left and narrows the far eye`() {
         val t = ScoutHeadTurn.amount(-80f, 80f)
         assertEquals(-1f, t, 0.001f)
-        assertTrue(ScoutHeadTurn.offsetAfter(-eye, t) < -eye - 60f)
-        assertTrue(ScoutHeadTurn.offsetAfter(eye, t) < eye - 60f)
+        assertTrue(ScoutHeadTurn.offsetAfter(-eye, t) < -eye - 180f)
+        assertTrue(ScoutHeadTurn.offsetAfter(eye, t) < eye - 180f)
         assertTrue(ScoutHeadTurn.offsetAfter(0f, t, ScoutHeadTurn.MOUTH_FORWARD) < ScoutHeadTurn.offsetAfter(0f, t))
-        assertTrue(ScoutHeadTurn.widthAfter(-eye, t) < 0.96f)
-        assertTrue(ScoutHeadTurn.widthAfter(eye, t) > 1.02f)
+        assertTrue(ScoutHeadTurn.widthAfter(-eye, t) < 0.85f)
+        assertTrue(ScoutHeadTurn.widthAfter(eye, t) > 1.08f)
+        assertTrue(ScoutHeadTurn.sizeAfter(-eye, t) < ScoutHeadTurn.sizeAfter(eye, t))
     }
 
     @Test fun `left and right turns mirror each other`() {
@@ -35,7 +36,7 @@ class ScoutHeadTurnTest {
     }
 
     @Test fun `eyes stay on the screen and apart at full turn`() {
-        val far = 960f + ScoutHeadTurn.offsetAfter(-eye, -1f) - (237f + 24f)
+        val far = 960f + ScoutHeadTurn.offsetAfter(-eye, -1f) - (237f + 24f) * ScoutHeadTurn.widthAfter(-eye, -1f)
         assertTrue(far > 100f)
         val gap = ScoutHeadTurn.offsetAfter(eye, -1f) - 237f * ScoutHeadTurn.widthAfter(eye, -1f) -
                 (ScoutHeadTurn.offsetAfter(-eye, -1f) + 237f * ScoutHeadTurn.widthAfter(-eye, -1f))

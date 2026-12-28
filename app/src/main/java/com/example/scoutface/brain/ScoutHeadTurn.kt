@@ -11,8 +11,14 @@ import kotlin.math.sin
  */
 object ScoutHeadTurn {
     /** Radius of the imagined head, in the face's own drawing units. */
-    const val HEAD_RADIUS = 900f
-    const val MAX_TURN_DEGREES = 7f
+    const val HEAD_RADIUS = 1100f
+    const val MAX_TURN_DEGREES = 17f
+
+    /** The head also leans a little into the turn. */
+    const val MAX_LEAN_DEGREES = 4f
+
+    /** How much smaller the far side and larger the near side becomes at full turn. */
+    private const val DEPTH = 0.05f
 
     /** The mouth sits further forward than the eyes, so it travels a little more. */
     const val MOUTH_FORWARD = 1.12f
@@ -37,6 +43,10 @@ object ScoutHeadTurn {
     fun widthAfter(offset: Float, turn: Float): Float {
         if (turn == 0f) return 1f
         val a = asin((offset / HEAD_RADIUS).coerceIn(-0.9f, 0.9f))
-        return cos(a + angle(turn)) / cos(a)
+        return cos(a + angle(turn)) / cos(a) * sizeAfter(offset, turn)
     }
+
+    /** Overall size of that feature: the far side is further away, the near side closer. */
+    fun sizeAfter(offset: Float, turn: Float): Float =
+        1f - DEPTH * turn.coerceIn(-1f, 1f) * (offset / 332f).coerceIn(-1f, 1f)
 }

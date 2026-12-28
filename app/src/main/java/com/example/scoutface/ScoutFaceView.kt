@@ -916,24 +916,27 @@ class ScoutFaceView @JvmOverloads constructor(
         // needs the two eyes to differ, which a shared value couldn't
         // express. ExpressionPose.NONE (THINKING, or nothing active) means
         // both are exactly 0f, same as today.
-        turned(c, faceCx, -eyeSep) {
+        c.save()
+        c.rotate(headTurn * ScoutHeadTurn.MAX_LEAN_DEGREES, faceCx, faceCy)
+        turned(c, faceCx, faceCy, -eyeSep) {
             drawEye(c, leftGeom, blinkL, lidDroopL, lowerL, now, currentPose.upperLidClosureDeltaL)
             drawBrow(c, leftGeom, side = -1)
         }
-        turned(c, faceCx, eyeSep) {
+        turned(c, faceCx, faceCy, eyeSep) {
             drawEye(c, rightGeom, blinkR, lidDroopR + thinkLidSmooth, lowerR, now, currentPose.upperLidClosureDeltaR)
             drawBrow(c, rightGeom, side = 1)
         }
-        turned(c, faceCx, 0f, ScoutHeadTurn.MOUTH_FORWARD) { drawMouth(c, faceCx, faceCy + 282f) }
+        turned(c, faceCx, faceCy, 0f, ScoutHeadTurn.MOUTH_FORWARD) { drawMouth(c, faceCx, faceCy + 282f) }
+        c.restore()
         drawStatusDot(c, now)
     }
 
     // Draws one feature where it belongs once the head has turned.
-    private inline fun turned(c: Canvas, faceCx: Float, offset: Float, forward: Float = 1f, draw: () -> Unit) {
+    private inline fun turned(c: Canvas, faceCx: Float, faceCy: Float, offset: Float, forward: Float = 1f, draw: () -> Unit) {
         c.save()
-        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), 0f)
-        c.scale(ScoutHeadTurn.widthAfter(offset, headTurn), 1f)
-        c.translate(-(faceCx + offset), 0f)
+        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), faceCy)
+        c.scale(ScoutHeadTurn.widthAfter(offset, headTurn), ScoutHeadTurn.sizeAfter(offset, headTurn))
+        c.translate(-(faceCx + offset), -faceCy)
         draw()
         c.restore()
     }
@@ -1816,7 +1819,7 @@ class ScoutFaceView @JvmOverloads constructor(
 
         // The head follows the eyes: quick enough to read as one look, late enough
         // that the eyes clearly lead. Thinking glances are short, so it is faster there.
-        val headTau = if (vThinking) 220f else 380f
+        val headTau = if (vThinking) 220f else 420f
         headTurn += (ScoutHeadTurn.amount(lookX, 80f) - headTurn) * smoothAlpha(dtMs, headTau)
         faceGazeDriftY += (lookY * 0.60f - faceGazeDriftY) * smoothAlpha(dtMs, headTau)
 

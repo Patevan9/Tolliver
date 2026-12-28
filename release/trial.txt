@@ -1,6 +1,6 @@
 **Tolliver New - early test version**
 
-New in test version 2: his whole face turns toward where he is looking. Install it over test version 1 to keep what he has learned.
+New in test version 3: his whole face clearly turns toward where he is looking. Install it over test version 1 to keep what he has learned.
 
 Installs as a separate app beside any Tolliver you already have. It does not touch the other app or its memories.
 
