@@ -1173,6 +1173,8 @@ Future: response cleanup layer after TinyLlama, before TTS.
 
 ## 13. Brain Upgrade Models
 
+**Confirmed December 28, 2026, not implemented:** packs are optional one-time purchases ($2.99 to $9.99), intelligence upgrades and not different companions. The $19.99 includes the standard offline brain, which is now Qwen2.5 1.5B, not the TinyLlama row below. Rules: `Licensing_Plan.md`.
+
 | Tier | Size | Model |
 |------|------|-------|
 | FREE | 669 MB | TinyLlama 1.1B Q4_K_M — baseline, always included |
@@ -1485,6 +1487,6 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 
 **Test 4 (versionCode 1004), same day:** Patrick confirmed the movement in test 3 is just right, but he looked to the right instead of at the person. Gaze is now measured from the middle of his face instead of from the camera at the screen's edge, and settles into eye contact (`ScoutEyeContact`). Not merged to `main`.
 
-**Pricing decision, December 28, 2026:** 7-day free trial, then $19.99 one-time for lifetime access (was $9.99). No subscriptions, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key. Welcome screen, Terms of Use and documents updated. No payment code was added or changed. The paid brain packs in section 13 were left as written; whether they stay is open.
+**Pricing decision, December 28, 2026:** 7-day free trial, then $19.99 one-time for lifetime access (was $9.99). No subscriptions, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key. Welcome screen, Terms of Use and documents updated. No payment code was added or changed. The paid brain packs in section 13 stay as optional extras (confirmed later the same day).
 
 **Licensing plan recorded, December 28, 2026:** `Licensing_Plan.md` holds Patrick's trial reminders (day 5 and day 7), the paused state, purchase and restore rules, and the promise never to delete data because a trial expired. It replaces the earlier post-trial plan ("advanced features lock but Scout stays installed. Still shows his face. Still greets the family."). Not implemented, by Patrick's direction.

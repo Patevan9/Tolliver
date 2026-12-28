@@ -9,6 +9,20 @@ Status: **Plan only. Nothing here is built.** Patrick's direction: do not implem
 - No subscriptions. No advertisements.
 - Free future updates to the companion app.
 - Optional cloud AI through the user's own API key.
+- The $19.99 includes Tolliver, his standard offline brain, and all regular companion app updates.
+
+## Optional brain packs (Patrick, December 28, 2026)
+- Larger, more capable local AI models may be offered as one-time purchases from $2.99 to $9.99.
+- They are intelligence upgrades, **not different companions**. Tolliver's identity, memories, habits, personality and established architecture stay independent of the underlying AI model.
+- Buying one is always optional. The standard Tolliver must remain a fully functional companion.
+
+Suggested details (Claude's, not yet approved):
+- Buying, switching or removing a pack never touches memories, face data, habits or settings. If a pack fails to download or load, he goes back to the standard brain and keeps working.
+- Before purchase, say plainly how much storage and memory a pack needs, and do not offer one the phone cannot run.
+- He never brings packs up himself in conversation. They live on a settings screen only.
+- "Restore purchase" covers packs as well as lifetime access.
+- Before selling any model, check that its license allows it and add the credits it requires.
+- The candidate list and prices are in `Scout_Master_Summary.md` section 13. It predates the move to Qwen2.5 1.5B as the standard brain, so test every candidate against Qwen first: a pack must be clearly better to be worth paying for.
 
 ## What he says (Patrick's exact words)
 **Day 5, spoken once:**
