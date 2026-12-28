@@ -36,8 +36,16 @@ im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((400,400)); px=list(im.g
 near=lambda t:sum(all(abs(a-b)<14 for a,b in zip(p,t)) for p in px)/len(px)
 bg,eye=near((0x44,0x58,0x6A)),near((0xFB,0xFA,0xF8))
 print(f"== INFO {sys.argv[1]} size={im.size} slate={bg:.0%} eye_white={eye:.1%}")
-sys.exit(0 if bg>.3 and eye>.005 else 1)
+if bg>.3 and eye>.005: sys.exit(0)
+import base64,io
+im.thumbnail((200,200)); b=io.BytesIO(); im.save(b,'JPEG',quality=60)
+print("IMG|"+base64.b64encode(b.getvalue()).decode())
+sys.exit(1)
 PY
+}
+# A blink or a screen change can fall on one picture, so up to four are taken.
+face_shows() {
+  for n in 1 2 3 4; do shot "$1_$n"; face_drawn "$OUT/$1_$n.png" && return 0; sleep 1; done; return 1
 }
 front(){ adb shell dumpsys activity activities | grep topResumedActivity | head -1 | tr -d '\r'; }
 say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
@@ -94,6 +102,13 @@ if [ "$PART" = brain ]; then
   check "new version installs" "adb install -g '$NEW' | grep -q Success"
   # Streamed to the host as it happens, so it survives the emulator dying.
   "$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null & LIVE=$!
+  if [ -n "${DAMAGED:-}" ]; then
+    # A brain file of the right size with damaged parts: only those may be fetched again.
+    adb push "$DAMAGED" /data/local/tmp/b.gguf >/dev/null; adb shell chmod 644 /data/local/tmp/b.gguf
+    adb shell "run-as $PKG sh -c 'mkdir -p files; cp /data/local/tmp/b.gguf files/qwen2.5-1.5b-instruct-q4_k_m.gguf'"
+    adb shell rm /data/local/tmp/b.gguf
+    onboard_start
+  else
   onboard_start; sleep 25; host
   # Closed and reopened mid-download: must carry on, not reject a partial file.
   # The old version is known to fail that, so as a baseline it runs uninterrupted.
@@ -106,6 +121,7 @@ if [ "$PART" = brain ]; then
     sleep 12; adb shell cmd connectivity airplane-mode enable; sleep 25
     adb shell cmd connectivity airplane-mode disable
     say "INFO internet was cut for 25 seconds"
+  fi
   fi
   for i in $(seq 1 200); do
     sleep 4; [ $((i % 8)) = 0 ] && host
@@ -120,18 +136,18 @@ if [ "$PART" = brain ]; then
   grep -hE " ScoutBrain" "$OUT/live.log" | tail -14 | cut -c1-200 | sed 's/^/KEY| /'
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   check "emulator still alive" online
-  shot 3a_face_first
-  adb shell wm size 2184x1968; sleep 3; shot 3b_face_unfolded
-  adb shell wm size reset
+  [ -z "${DAMAGED:-}" ] || check "damaged brain file was mended" "grep -q 'Brain mending result: MENDED' '$OUT/live.log'"
   if [ "${BASELINE:-0}" = 0 ]; then
-    check "face is drawn" "face_drawn $OUT/3a_face_first.png"
-    check "face is drawn unfolded" "face_drawn $OUT/3b_face_unfolded.png"
+    check "face is drawn" "face_shows 3a_face"
+    adb shell wm size 2184x1968; sleep 2
+    check "face is drawn unfolded" "face_shows 3b_unfolded"
+    adb shell wm size reset
     grep -qE "FATAL EXCEPTION|Fatal signal" "$OUT/live.log" && { say "FAIL app crash logged"; FAIL=1; } || say "PASS no app crash logged"
   fi
   for i in 1 2 3 4 5 6; do sleep 6; online || died; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
   online || died
-  [ "${BASELINE:-0}" = 1 ] || check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
+  [ -n "${DAMAGED:-}" ] || [ "${BASELINE:-0}" = 1 ] || check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
   check "brain loaded" "grep -q 'Offline brain ready' '$OUT/live.log'"
   check "face screen is in front" "front | grep -q '\.MainActivity'"

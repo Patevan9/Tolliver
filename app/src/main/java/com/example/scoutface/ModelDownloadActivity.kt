@@ -19,6 +19,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.example.scoutface.brain.ModelRepair
 import java.io.File
 import java.security.MessageDigest
 
@@ -512,18 +513,36 @@ class ModelDownloadActivity : AppCompatActivity() {
     // digest -- and reports whether it matches MODEL_SHA256 back via runOnUiThread.
     // Same Thread + runOnUiThread shape as copyIntoFilesDirThenLoad() above, so this
     // stays consistent with how the rest of this file already does background work.
-    private fun verifyModelHash(file: File, onResult: (Boolean) -> Unit) {
+    // A file with damaged contents is mended piece by piece first, so a glitch in a 1.1 GB
+    // download costs a few megabytes instead of the whole thing again.
+    private fun verifyModelHash(file: File, onResult: (ModelRepair.Result) -> Unit) {
         Thread {
             val matches = try {
-                val actual = sha256Hex(file)
-                android.util.Log.i("ScoutBrain", "Model hash ${actual.take(12)}, ${file.length()} bytes")
-                actual.equals(MODEL_SHA256, ignoreCase = true)
+                synchronized(copyLock) {
+                    if (hashMatches(file)) ModelRepair.Result.MENDED else mendModel(file)
+                }
             } catch (e: Exception) {
                 android.util.Log.e("ScoutBrain", "SHA-256 verification could not read model file", e)
-                false
+                ModelRepair.Result.NOT_THIS_FILE
             }
-            runOnUiThread { onResult(matches) }
+            runOnUiThread { if (!isDestroyed) onResult(matches) }
         }.start()
+    }
+
+    private fun hashMatches(file: File): Boolean {
+        val actual = sha256Hex(file)
+        android.util.Log.i("ScoutBrain", "Model hash ${actual.take(12)}, ${file.length()} bytes")
+        return actual.equals(MODEL_SHA256, ignoreCase = true)
+    }
+
+    private fun mendModel(file: File): ModelRepair.Result {
+        val pieces = assets.open("brain_pieces.txt").bufferedReader().useLines { l -> l.filter { it.isNotBlank() }.toList() }
+        val result = ModelRepair(pieces).mend(file, EXPECTED_DOWNLOAD_BYTES, onProgress = { n, of ->
+            android.util.Log.w("ScoutBrain", "Mending damaged brain piece $n of $of")
+            runOnUiThread { if (!isDestroyed) sizeText.text = "Fixing a small part of the download… $n of $of" }
+        }) { from, length -> ModelRepair.fetchRange(MODEL_DOWNLOAD_URL, from, length) }
+        android.util.Log.w("ScoutBrain", "Brain mending result: $result")
+        return if (result == ModelRepair.Result.MENDED && !hashMatches(file)) ModelRepair.Result.NOT_THIS_FILE else result
     }
 
     private fun enterLoadingPhase() {
@@ -559,8 +578,14 @@ class ModelDownloadActivity : AppCompatActivity() {
         // model, a copied external/local candidate, or a fresh download -- passes through
         // here, and nothing below this point reaches LlamaEngine.loadAsync() without
         // matching MODEL_SHA256.
-        verifyModelHash(dest) { verified ->
-            if (!verified) {
+        verifyModelHash(dest) { checked ->
+            if (checked == ModelRepair.Result.NEEDS_INTERNET) {
+                showRetry("Tolliver needs the internet to finish setting up — check your Wi-Fi, then tap here.") {
+                    enterLoadingPhase()
+                }
+                return@verifyModelHash
+            }
+            if (checked != ModelRepair.Result.MENDED) {
                 android.util.Log.e("ScoutBrain",
                     "Model file failed SHA-256 verification, rejecting: ${dest.absolutePath}")
                 dest.delete()
