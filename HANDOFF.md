@@ -111,3 +111,8 @@ Patrick confirmed test 4: he now looks at them. Not ready for Play Console yet. 
 ## Current focus (Patrick, December 28, 2026)
 Stability, facial expressions and real-device testing. Payment and the other Play Store work wait until Patrick says so. The new welcome wording goes out with the next test APK (1005 or higher). `terms.html` here is new; the website copy has to be uploaded separately. Brain packs stay as optional one-time extras, documented in `Licensing_Plan.md`, not implemented.
 Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not to be built yet. Testing versions stay unrestricted. Memory export and restore come first when that work starts.
+
+## Checkpoint: less drawing when he is nearly still (December 28, 2026)
+- `ScoutFaceView.scheduleNextFrame` drew at the screen's full rate whenever the microphone was open, which is nearly always. Nearly still moments now use `CALM_TICK_MS`; talking, thinking, blinks, nods, turns and expressions keep every frame.
+- Measured on a simulated 120 Hz screen: quiet listening 117 to 48 frames a second, alone 117 to about 67, turning to look about 105. Real heat and battery effect is not measured; it needs the phone.
+- Goes out as test 5, versionCode 1005, with the new welcome wording.

@@ -692,6 +692,9 @@ class ScoutFaceView @JvmOverloads constructor(
 
     private var idleMode   = false
     private val idleTickMs = 120L
+    // Plus the wait for the next screen refresh: about 30 frames a second. Must stay well
+    // under onDraw()'s 40 ms step limit, or his movements would slow down.
+    private val CALM_TICK_MS = 24L
     private val BODY_LEAN_DEGREES = 3.2f
     // During a nod the eyes stay on the person while the head moves around them.
     private val NOD_EYE_HOLD = 34f
@@ -2147,10 +2150,27 @@ class ScoutFaceView @JvmOverloads constructor(
                 movingNotice || movingPleased || movingUncertain || movingAttentive ||
                 movingPleasedMouth || movingUncertainMouth
 
-        if (active) {
+        // Nearly still: only breathing, drift and other slow motion. He spends most of his day
+        // like this with the microphone open, and drawing it at the screen's full rate (120 Hz
+        // on a Fold) costs heat and battery for no visible gain. Anything the eye can follow
+        // still gets every frame.
+        val quick = vSpeaking || vThinking || vDownloading || blinking || waveActive ||
+                body.isMoving || movingMouth || movingNotice || movingPleased ||
+                movingUncertain || movingAttentive || movingPleasedMouth || movingUncertainMouth ||
+                thinkAmount > 0.01f || movingListenBias ||
+                abs(listenAmount - (if (vHearing) 1f else if (vListening) 0.35f else 0f)) > 0.02f ||
+                abs(vLookTargetX - lookX) > 7f || abs(vLookTargetY - lookY) > 7f ||
+                abs(lookVX) > 0.5f || abs(lookVY) > 0.5f ||
+                abs(headTurnStep - headTurn) > 0.02f || abs(headTiltStep - headTilt) > 0.02f
+
+        if (quick) {
             idleMode = false
             removeCallbacks(tickRunnable)
             postInvalidateOnAnimation()
+        } else if (active) {
+            idleMode = false
+            removeCallbacks(tickRunnable)
+            postDelayed(tickRunnable, CALM_TICK_MS)
         } else {
             if (!idleMode) {
                 idleMode = true
