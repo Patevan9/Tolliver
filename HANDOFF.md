@@ -116,3 +116,6 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - `ScoutFaceView.scheduleNextFrame` drew at the screen's full rate whenever the microphone was open, which is nearly always. Nearly still moments now use `CALM_TICK_MS`; talking, thinking, blinks, nods, turns and expressions keep every frame.
 - Measured on a simulated 120 Hz screen: quiet listening 117 to 48 frames a second, alone 117 to about 67, turning to look about 105. Real heat and battery effect is not measured; it needs the phone.
 - Goes out as test 5, versionCode 1005, with the new welcome wording.
+- Test 5 built from `403a0b7`, signed with the same certificate, unrestricted, sent to Patrick in the chat. SHA-256 `b5b6b12779cee6339afac6df96639795e2e4c8abc219ee02b7bf9399734d530d`. 792 unit tests pass. **Next APK: trialVersion 1006 or higher.**
+- Patrick asked about an approval "sandbox" for Tolliver's own suggestions. It is designed (Master Summary section 16, Scout Behavior Learning, after launch) but not built. Not started; Patrick has not asked for it to be built.
+- Privacy point to review: `HabitLayer.getSummaryForGemini` puts habit topics and the first names of people often present into the cloud AI prompt when a user turns cloud AI on. The in-app privacy policy only mentions voice queries.
