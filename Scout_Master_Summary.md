@@ -780,7 +780,7 @@ Scout should NOT: Constantly praise the user. Act overly excited. Feel fake or s
 
 **Purchase:** $19.99 one-time purchase for lifetime access. No automatic charges. No recurring fees. No subscriptions. No advertisements. Free future updates to the companion app. Optional cloud AI through the user's own API key. (Decided December 28, 2026; previously $9.99.)
 
-**Post-trial:** After 7 days, advanced features lock but Scout stays installed. Still shows his face. Still greets the family. Trial end message: 'Thank you for spending time with Scout. Scout is still growing and receiving updates. If you'd like to continue the journey, you can unlock the full version at any time.'
+**Post-trial (updated December 28, 2026):** Normal companion functionality pauses. All memories, face data, learned habits and settings are kept, and purchase, privacy and export stay reachable. Buying restores everything at once. Full plan and exact spoken wording: `Licensing_Plan.md`.
 
 **Baseline Brain:** TinyLlama 1.1B Chat Q4_K_M (~669 MB) — default, offline, always included. Re-enabled June 28 with safe delayed load (90s, 800MB RAM guard, nCtx=512).
 
@@ -1486,3 +1486,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 4 (versionCode 1004), same day:** Patrick confirmed the movement in test 3 is just right, but he looked to the right instead of at the person. Gaze is now measured from the middle of his face instead of from the camera at the screen's edge, and settles into eye contact (`ScoutEyeContact`). Not merged to `main`.
 
 **Pricing decision, December 28, 2026:** 7-day free trial, then $19.99 one-time for lifetime access (was $9.99). No subscriptions, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key. Welcome screen, Terms of Use and documents updated. No payment code was added or changed. The paid brain packs in section 13 were left as written; whether they stay is open.
+
+**Licensing plan recorded, December 28, 2026:** `Licensing_Plan.md` holds Patrick's trial reminders (day 5 and day 7), the paused state, purchase and restore rules, and the promise never to delete data because a trial expired. It replaces the earlier post-trial plan ("advanced features lock but Scout stays installed. Still shows his face. Still greets the family."). Not implemented, by Patrick's direction.

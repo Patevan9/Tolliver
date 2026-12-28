@@ -88,7 +88,7 @@ Continues to be exercised as each feature lands. No unexplained crashes as of th
 
 ### 6. In-app purchase / trial enforcement — Not yet implemented
 
-The intended commercial model is free download → 7-day full trial → $19.99 one-time purchase for lifetime access, no subscription, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key (pricing decided December 28, 2026; payment work is on hold at Patrick's direction). No Google Play Billing integration exists anywhere in the app today (confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` — see Master Summary's August 1, 2026 entry) — the $19.99 shown on a Play Store listing would currently be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. A real launch blocker, not a post-launch nicety, since the business model depends on it.
+The intended commercial model is free download → 7-day full trial → $19.99 one-time purchase for lifetime access, no subscription, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key (pricing decided December 28, 2026; payment work is on hold at Patrick's direction). Full behavior plan: `Licensing_Plan.md`. No Google Play Billing integration exists anywhere in the app today (confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` — see Master Summary's August 1, 2026 entry) — the $19.99 shown on a Play Store listing would currently be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. A real launch blocker, not a post-launch nicety, since the business model depends on it.
 
 ---
 
