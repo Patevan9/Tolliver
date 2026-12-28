@@ -68,6 +68,8 @@ fi
 
 if [ "$PART" = brain ]; then
   check "new version installs" "adb install -g '$NEW' | grep -q Success"
+  # Streamed to the host as it happens, so it survives the emulator dying.
+  "$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null & LIVE=$!
   onboard_start; sleep 25; host
   # Closed and reopened mid-download: must carry on, not reject a partial file.
   adb shell am force-stop $PKG; sleep 2
@@ -78,10 +80,16 @@ if [ "$PART" = brain ]; then
     front | grep -qE "\.MainActivity|permissioncontroller|settings" && break
     alive || break
   done
+  if ! online; then
+    say "FAIL emulator died; last things the phone logged:"
+    grep -E " (ScoutBrain|LlamaEngine|ScoutLlama|ScoutLlamaController|ScoutStartup|CameraX|AndroidRuntime)" "$OUT/live.log" | tail -35 | cut -c1-210 | sed 's/^/BRN| /'
+    tail -45 "$OUT/live.log" | cut -c1-210 | sed 's/^/END| /'
+    host; exit 1
+  fi
   say "INFO screen in front: $(front)"
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   check "emulator still alive" online
-  sleep 15; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
+  for i in 1 2 3 4; do sleep 10; online || break; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
   check "interrupted download was resumed" "adb logcat -d -s ScoutBrain:* | grep -q 'Resuming unfinished download'"
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"

@@ -48,7 +48,9 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 ## Test results
 - Local `brain/` tests: 700 pass.
 - GitHub build + all unit tests: green at `96ace4c`.
-- Emulator (x86_64 test copy, `ceac760`): installs over `main`, taught memory survives, old default name becomes Tolliver, same process survives fold/unfold sizes, no crashes. Failed: brain file rejected after reopening mid-download (fixed next commit, awaiting re-run).
+- Emulator, update test (`64418bb`): all pass. Installs over `main`, taught memory survives, default name becomes Tolliver, survives fold sizes, no crashes.
+- Emulator, brain test: NOT passed. The emulator itself dies about when the brain is ready and camera/mic start. Not low memory (9 GB free). Cause unknown; now logging live, with and without a camera.
+- GitHub secrets cannot be written from the cloud session (proxy refuses). Asked Patrick about keeping the trial key in the private Tolliver-Cleanup repo; no answer yet. Patrick has approved putting the trial APK on the public releases page.
 - Emulators running the normal arm64 build crash in translated code, old and new versions alike; use the x86_64 test copy.
 
 ## Exact next step
