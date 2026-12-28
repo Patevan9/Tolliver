@@ -50,7 +50,7 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - Local `brain/` tests: 700 pass.
 - GitHub build + all unit tests: green at `96ace4c`.
 - Emulator, update test (`64418bb`): all pass. Installs over `main`, taught memory survives, default name becomes Tolliver, survives fold sizes, no crashes.
-- Emulator, brain test: NOT passed. The emulator itself dies about when the brain is ready and camera/mic start. Not low memory (9 GB free). Cause unknown; now logging live, with and without a camera.
+- Emulator, brain test (`be2dfcb`): download resumes after reopening, file verified, brain loads on Android 13, 14 and 15, main screen opens. Then the emulator program itself core-dumps about 15 s later. The previous version does the same, with and without a camera, so it is an emulator fault. Long-running use can only be tested on a real phone.
 - GitHub secrets cannot be written from the cloud session (proxy refuses). Asked Patrick about keeping the trial key in the private Tolliver-Cleanup repo; no answer yet. Patrick has approved putting the trial APK on the public releases page.
 - Emulators running the normal arm64 build crash in translated code, old and new versions alike; use the x86_64 test copy.
 

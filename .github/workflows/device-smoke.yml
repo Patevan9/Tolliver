@@ -22,11 +22,10 @@ jobs:
       matrix:
         include:
           - { name: update, part: update, api: 34, camera: emulated, baseline: 0 }
-          # The emulator program dies soon after the main screen opens. The previous
-          # version and a run without a camera show whether this version is to blame.
-          - { name: brain-previous-version, part: brain, api: 34, camera: emulated, baseline: 1 }
-          - { name: brain-no-camera-13, part: brain, api: 33, camera: none, baseline: 0 }
-          - { name: brain-no-camera-14, part: brain, api: 34, camera: none, baseline: 0 }
+          # The emulator program itself crashes (core dump) about 15 s after the main
+          # screen opens, with the previous version too, so the face is checked early.
+          - { name: brain-13, part: brain, api: 33, camera: emulated, baseline: 0 }
+          - { name: brain-14, part: brain, api: 34, camera: emulated, baseline: 0 }
     steps:
       - uses: actions/checkout@v4
         with:

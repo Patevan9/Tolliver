@@ -101,8 +101,8 @@ if [ "$PART" = brain ]; then
     adb shell am force-stop $PKG; sleep 2
     adb shell am start -W -n $PKG/.MainActivity >/dev/null
   fi
-  for i in $(seq 1 50); do
-    sleep 10; [ $((i % 3)) = 0 ] && host
+  for i in $(seq 1 120); do
+    sleep 4; [ $((i % 8)) = 0 ] && host
     [ "$(adb get-state 2>/dev/null)" = device ] || { say "INFO emulator stopped responding"; break; }
     front | grep -qE "\.MainActivity|permissioncontroller|settings" && break
     alive || break
@@ -113,12 +113,17 @@ if [ "$PART" = brain ]; then
   say "INFO screen in front: $(front)"
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   check "emulator still alive" online
-  sleep 2; shot 3a_face_first
+  shot 3a_face_first
+  adb shell wm size 2184x1968; sleep 3; shot 3b_face_unfolded
+  adb shell wm size reset
+  if [ "${BASELINE:-0}" = 0 ]; then
+    check "face is drawn" "face_drawn $OUT/3a_face_first.png"
+    check "face is drawn unfolded" "face_drawn $OUT/3b_face_unfolded.png"
+    grep -qE "FATAL EXCEPTION|Fatal signal" "$OUT/live.log" && { say "FAIL app crash logged"; FAIL=1; } || say "PASS no app crash logged"
+  fi
   for i in 1 2 3 4 5 6; do sleep 6; online || died; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
   online || died
-  [ "${BASELINE:-0}" = 1 ] || check "face is drawn" "face_drawn $OUT/4_face.png"
-  [ "${BASELINE:-0}" = 1 ] || check "face is drawn unfolded" "face_drawn $OUT/6_face_unfolded.png"
   [ "${BASELINE:-0}" = 1 ] || check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
   check "brain loaded" "grep -q 'Offline brain ready' '$OUT/live.log'"
