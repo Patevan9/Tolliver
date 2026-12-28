@@ -42,4 +42,21 @@ class ScoutHeadTurnTest {
                 (ScoutHeadTurn.offsetAfter(-eye, -1f) + 237f * ScoutHeadTurn.widthAfter(-eye, -1f))
         assertTrue(gap > 100f)
     }
+
+    @Test fun `looking up and down moves the face that way`() {
+        assertEquals(0f, ScoutHeadTurn.tiltShift(0f), 0f)
+        assertEquals(0f, ScoutHeadTurn.tiltLid(0f), 0f)
+        assertTrue(ScoutHeadTurn.tiltShift(-1f) < -100f)
+        assertTrue(ScoutHeadTurn.tiltShift(1f) > 100f)
+    }
+
+    @Test fun `eyes open wider looking up and lids lower looking down`() {
+        assertTrue(ScoutHeadTurn.tiltLid(-1f) < 0f)
+        assertTrue(ScoutHeadTurn.tiltLid(1f) > 0.1f)
+    }
+
+    @Test fun `mouth stays on a wide low screen when looking down`() {
+        val mouth = 1080f * 0.46f + 282f + ScoutHeadTurn.tiltShift(1f, ScoutHeadTurn.MOUTH_TILT_FORWARD)
+        assertTrue(mouth < 980f)
+    }
 }

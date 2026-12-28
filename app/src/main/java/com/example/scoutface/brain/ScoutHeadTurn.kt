@@ -20,6 +20,11 @@ object ScoutHeadTurn {
     /** How much smaller the far side and larger the near side becomes at full turn. */
     private const val DEPTH = 0.05f
 
+    /** Up and down: a shorter radius, so the whole face stays on a wide, low screen. */
+    const val TILT_RADIUS = 700f
+    const val MAX_TILT_DEGREES = 10f
+    const val MOUTH_TILT_FORWARD = 1.2f
+
     /** The mouth sits further forward than the eyes, so it travels a little more. */
     const val MOUTH_FORWARD = 1.12f
 
@@ -27,6 +32,21 @@ object ScoutHeadTurn {
     fun amount(look: Float, maxLook: Float): Float {
         val t = (look / maxLook).coerceIn(-1f, 1f)
         return t * (1.5f - 0.5f * abs(t))
+    }
+
+    /**
+     * How far a feature moves up (negative) or down when the head tilts. [tilt] is -1 (up) to
+     * 1 (down). The mouth is further forward, so it closes in on the eyes when he looks up
+     * and drops away from them when he looks down.
+     */
+    fun tiltShift(tilt: Float, forward: Float = 1f): Float =
+        TILT_RADIUS * forward *
+            sin(Math.toRadians((tilt.coerceIn(-1f, 1f) * MAX_TILT_DEGREES).toDouble())).toFloat()
+
+    /** Extra upper-lid closure: eyes open wider looking up, lids lower looking down. */
+    fun tiltLid(tilt: Float): Float {
+        val t = tilt.coerceIn(-1f, 1f)
+        return if (t > 0f) t * 0.16f else t * 0.06f
     }
 
     private fun angle(turn: Float) =

@@ -345,7 +345,7 @@ class ScoutFaceView @JvmOverloads constructor(
         faceIdleDriftX = 0f; faceIdleDriftY = 0f
         faceIdleDriftTargetX = 0f; faceIdleDriftTargetY = 0f
         nextFaceDriftAt = 0L
-        headTurn = 0f; faceGazeDriftY = 0f
+        headTurn = 0f; headTilt = 0f
         blinkDipY = 0f; blinkBrowRelax = 0f
 
         // FIX 3: reset wave gate
@@ -635,9 +635,9 @@ class ScoutFaceView @JvmOverloads constructor(
     private var nextFaceDriftAt      = 0L
 
     // Head turn — the eyes arrive first (spring physics) and the whole face turns
-    // after them. headTurn is -1 (left) to 1 (right); see ScoutHeadTurn.
+    // after them. headTurn is -1 (left) to 1 (right), headTilt -1 (up) to 1 (down); see ScoutHeadTurn.
     private var headTurn = 0f
-    private var faceGazeDriftY = 0f
+    private var headTilt = 0f
 
     // Secondary blink motion: face dips + brows relax when a blink fires
     private var blinkDipY      = 0f
@@ -861,7 +861,7 @@ class ScoutFaceView @JvmOverloads constructor(
     private fun drawFace(c: Canvas, now: Long) {
         val breathOffset  = sin(breathPhase) * BREATH_AMPLITUDE
         val breathOffsetX = sin(breathPhase * 0.618f + 1.1f) * 1.5f  // gentle X sway on a different phase
-        val faceCy = VH * 0.46f + breathOffset  + faceIdleDriftY + blinkDipY + faceGazeDriftY
+        val faceCy = VH * 0.46f + breathOffset  + faceIdleDriftY + blinkDipY
         val faceCx = VW * 0.50f + breathOffsetX + faceIdleDriftX
 
         val eyeW      = 474f
@@ -916,25 +916,26 @@ class ScoutFaceView @JvmOverloads constructor(
         // needs the two eyes to differ, which a shared value couldn't
         // express. ExpressionPose.NONE (THINKING, or nothing active) means
         // both are exactly 0f, same as today.
+        val tiltLid = ScoutHeadTurn.tiltLid(headTilt)
         c.save()
         c.rotate(headTurn * ScoutHeadTurn.MAX_LEAN_DEGREES, faceCx, faceCy)
         turned(c, faceCx, faceCy, -eyeSep) {
-            drawEye(c, leftGeom, blinkL, lidDroopL, lowerL, now, currentPose.upperLidClosureDeltaL)
+            drawEye(c, leftGeom, blinkL, lidDroopL + tiltLid, lowerL, now, currentPose.upperLidClosureDeltaL)
             drawBrow(c, leftGeom, side = -1)
         }
         turned(c, faceCx, faceCy, eyeSep) {
-            drawEye(c, rightGeom, blinkR, lidDroopR + thinkLidSmooth, lowerR, now, currentPose.upperLidClosureDeltaR)
+            drawEye(c, rightGeom, blinkR, lidDroopR + thinkLidSmooth + tiltLid, lowerR, now, currentPose.upperLidClosureDeltaR)
             drawBrow(c, rightGeom, side = 1)
         }
-        turned(c, faceCx, faceCy, 0f, ScoutHeadTurn.MOUTH_FORWARD) { drawMouth(c, faceCx, faceCy + 282f) }
+        turned(c, faceCx, faceCy, 0f, ScoutHeadTurn.MOUTH_FORWARD, ScoutHeadTurn.MOUTH_TILT_FORWARD) { drawMouth(c, faceCx, faceCy + 282f) }
         c.restore()
         drawStatusDot(c, now)
     }
 
     // Draws one feature where it belongs once the head has turned.
-    private inline fun turned(c: Canvas, faceCx: Float, faceCy: Float, offset: Float, forward: Float = 1f, draw: () -> Unit) {
+    private inline fun turned(c: Canvas, faceCx: Float, faceCy: Float, offset: Float, forward: Float = 1f, tiltForward: Float = 1f, draw: () -> Unit) {
         c.save()
-        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), faceCy)
+        c.translate(faceCx + ScoutHeadTurn.offsetAfter(offset, headTurn, forward), faceCy + ScoutHeadTurn.tiltShift(headTilt, tiltForward))
         c.scale(ScoutHeadTurn.widthAfter(offset, headTurn), ScoutHeadTurn.sizeAfter(offset, headTurn))
         c.translate(-(faceCx + offset), -faceCy)
         draw()
@@ -1821,7 +1822,10 @@ class ScoutFaceView @JvmOverloads constructor(
         // that the eyes clearly lead. Thinking glances are short, so it is faster there.
         val headTau = if (vThinking) 220f else 420f
         headTurn += (ScoutHeadTurn.amount(lookX, 80f) - headTurn) * smoothAlpha(dtMs, headTau)
-        faceGazeDriftY += (lookY * 0.60f - faceGazeDriftY) * smoothAlpha(dtMs, headTau)
+        // Talking while looking down: the head dips less, so a wide-open mouth stays on screen.
+        val tiltWanted = ScoutHeadTurn.amount(lookY, 54f)
+        val tiltTarget = if (vSpeaking && tiltWanted > 0f) tiltWanted * 0.35f else tiltWanted
+        headTilt += (tiltTarget - headTilt) * smoothAlpha(dtMs, headTau)
 
         // FIX 2: spring tuned for snappier iris motion.
         // springK 0.24 → 0.28 — faster acceleration toward gaze target.
@@ -2061,7 +2065,7 @@ class ScoutFaceView @JvmOverloads constructor(
         val isLockedOn       = abs(vLookTargetX) > 1f || abs(vLookTargetY) > 1f
 
         val movingTremor    = (abs(microTremorX) + abs(microTremorY)) > 0.05f
-        val movingGazeDrift = abs(headTurn) > 0.001f || abs(faceGazeDriftY) > 0.08f
+        val movingGazeDrift = abs(headTurn) > 0.001f || abs(headTilt) > 0.001f
         val movingThinkLid  = thinkLidSmooth > 0.004f
         // Silent Arrival Acknowledgment v1: keep ticking through the whole
         // rise/hold/decay, not just while noticePulse itself is above the

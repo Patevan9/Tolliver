@@ -69,4 +69,5 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 ## Tolliver New releases
 - Test version 1 (`tolliver-new-1`, December 28, 2026): published. Patrick installed it on a phone and said "It's good", and asked for the whole face to turn like the example video.
 - Test version 2 was never published: Patrick saw the preview and could not tell the head turn from before.
-- Test version 3: much stronger head turn (`brain/ScoutHeadTurn.kt`, used by `ScoutFaceView`). Tuning: `MAX_TURN_DEGREES`, `MAX_LEAN_DEGREES`, `DEPTH`, and `headTau` in `ScoutFaceView.updateLife`.
+- Test version 3 (not published): much stronger head turn, plus up, down and all four corners (`brain/ScoutHeadTurn.kt`, used by `ScoutFaceView`). Tuning: `MAX_TURN_DEGREES`, `MAX_LEAN_DEGREES`, `MAX_TILT_DEGREES`, `DEPTH`, and `headTau` in `ScoutFaceView.updateLife`.
+- Publishing is on hold. The cloud session is not allowed to create, edit or delete releases; `trial-release.yml` and `trial-publish.yml` do it through GitHub Actions. Do not change `release/trial.txt` or `release/signed/` (that starts them) until Patrick says yes. An unused hidden draft, `tolliver-new-2`, is left over.
