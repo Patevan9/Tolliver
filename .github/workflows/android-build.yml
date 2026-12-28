@@ -45,6 +45,14 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK"
           sha256sum "$APK"
 
+      - name: Check the side-by-side trial app builds
+        run: |
+          ./gradlew assembleTrial -PtrialVersion=${{ github.run_number }} --stacktrace
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for APK in app/build/outputs/apk/trial/*.apk; do
+            "$BT/aapt2" dump badging "$APK" | grep -E "^package|application-label:|native-code"
+          done
+
       - name: Run JVM unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 

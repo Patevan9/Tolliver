@@ -12,7 +12,8 @@ android {
         applicationId = "com.example.scoutface"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        // CI passes its run number so each trial APK can update the one before it.
+        versionCode = (project.findProperty("trialVersion") as String?)?.toInt() ?: 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -27,10 +28,32 @@ android {
         }
     }
 
+    // The lasting key for the trial app comes from the build machine's environment. It is
+    // never stored in this public repository; without it the trial APK is left unsigned.
+    val trialKeystore: String? = System.getenv("TRIAL_KEYSTORE")
+    if (!trialKeystore.isNullOrBlank()) {
+        signingConfigs {
+            create("trial") {
+                storeFile = file(trialKeystore)
+                storePassword = System.getenv("TRIAL_KEYSTORE_PASSWORD")
+                keyAlias = "trial"
+                keyPassword = System.getenv("TRIAL_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             setProguardFiles(listOf(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"))
+        }
+        // "Tolliver New": installs beside the existing app instead of replacing it, so
+        // that app and its memories are never touched. Same code as release.
+        create("trial") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".trial"
+            signingConfig = signingConfigs.findByName("trial")
         }
     }
     compileOptions {
