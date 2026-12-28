@@ -208,7 +208,8 @@ class VisionAnswerBuilder(
         secondaryFaceName: String? = null,
         secondaryFaceNameScore: Float? = null,
         lastFaceIdentityUpdatedMs: Long = 0L,
-        identityConfidenceThreshold: Float = 0.72f
+        identityConfidenceThreshold: Float = com.example.scoutface.brain.ScoutFaceMatch.SURE,
+        identityFreshnessMs: Long = IDENTITY_FRESHNESS_MS
     ): String {
         val faceAgeMs = now - lastFaceUpdatedMs
         val labelAgeMs = now - lastSceneUpdatedMs
@@ -228,7 +229,7 @@ class VisionAnswerBuilder(
         // (ScoutGreetingIdentity/CONFIDENT_EMBED_THRESHOLD). Not confident/not fresh
         // -> null, which every call site below already treats as "say it anonymously."
         val identityFresh = lastFaceIdentityUpdatedMs != 0L &&
-            (now - lastFaceIdentityUpdatedMs) <= IDENTITY_FRESHNESS_MS
+            (now - lastFaceIdentityUpdatedMs) <= identityFreshnessMs
         val safeKnownFaceName = if (identityFresh) {
             ScoutGreetingIdentity.resolveSpeakableName(knownFaceName, knownFaceNameScore, identityConfidenceThreshold)
         } else null

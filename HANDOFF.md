@@ -58,16 +58,14 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 ## Exact next step (closed beta)
 Details, answers and drafts: `Play_Store_Beta.md`.
 1. Patrick confirms the package ID shown in Play Console. Expected `com.lippyrobotics.tolliver`. No upload before that.
-2. Patrick tries test 8 on the Fold: welcome pages, Settings screens, movement, camera, memories kept.
-3. Settle the face recognition model license.
-4. Patrick puts `privacy.html` on the website, then uploads the bundle. Screenshots, icon and banner still to make.
+2. Patrick tries test 9 on the Fold: welcome pages, Settings screens, movement, camera, memories kept.
+3. Patrick replaces the privacy page with `privacy.html`, then uploads the bundle. Screenshots, icon and banner still to make.
 
 ## Not verified without a real phone
 Camera eye tracking, who-is-talking accuracy, microphone and voice, face recognition, speed and battery on the Fold 7, and real folding.
 
 ## Open questions
 - None traced to code right now. The "pick up my son from school" loop is fixed (it was mistaken for teaching).
-- Face recognition model license (see `Play_Store_Beta.md`).
 
 ## Tolliver New releases
 - Test version 1 (`tolliver-new-1`, December 28, 2026): published. Patrick installed it on a phone and said "It's good", and asked for the whole face to turn like the example video.
@@ -151,3 +149,10 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Added: Report a Reply. Beta wording replaces trial pricing in the welcome pages; the pricing plan is unchanged in `Licensing_Plan.md`.
 - `play` build type: permanent ID, own upload key (private Tolliver-Cleanup, `play-signing`), no developer screens or donation links.
 - 804 unit tests pass. `scripts/check_play_bundle.sh` says READY.
+
+## Test 9: new face recognition (versionCode 1009, December 28, 2026)
+- Patrick asked for a face model that is safe to sell. AuraFace v1 (Apache 2.0) replaces `MobileFaceNet.tflite`.
+- Measured on 812 public photos of 220 people with the app's own cropping: right person 96% at 0.40 with 6 wrong in a million; the old model 31% with 3,440 in a million at its setting. New levels live in `ScoutFaceMatch`; never reuse the old 0.65/0.72.
+- `PeopleDb` version 5 clears old face data and keeps names. Everyone is introduced once more.
+- App grows about 60 MB. The model opens in the background and slower phones check faces less often. Speed and heat on the Fold are not measured; the log line is "Face model ready".
+- 808 unit tests pass. Play bundle check: READY.

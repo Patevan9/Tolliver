@@ -126,9 +126,9 @@ See §8 (Face Recognition) — `PeopleDb` (`scout_people.db`) is the face-recogn
 
 ## 8. Face Recognition
 
-**Pipeline**: ML Kit `FaceDetector` (fast mode) finds faces per analyzed frame → `FaceEmbedder` (a bundled `MobileFaceNet.tflite`, InsightFace/ArcFace-trained, 512-dim embeddings, TensorFlow Lite / LiteRT interpreter) turns a cropped, upright face bitmap into a 512-float vector → `PeopleDb.findBestMatchName()` compares it against every named person's stored embeddings via cosine similarity.
+**Pipeline**: ML Kit `FaceDetector` (fast mode) finds faces per analyzed frame → `FaceEmbedder` (a bundled `auraface_v1_int8.tflite`, AuraFace v1, 512-dim embeddings, TensorFlow Lite / LiteRT interpreter) turns a cropped, upright face bitmap into a 512-float vector → `PeopleDb.findBestMatchName()` compares it against every named person's stored embeddings via cosine similarity.
 
-**Matching discipline**: a match requires both crossing a similarity threshold (0.65f default, historically tuned up from lower values after cross-person false matches) *and* beating the next-best candidate by a minimum margin (0.08f) — if two people score similarly close, Scout says nothing rather than guessing wrong. `findBestMatchNameWithScore()` additionally exposes the winning score so `MainActivity` only calls `addNamedEmbedding()` (accumulating training samples) on confidently-matched frames, preventing profile pollution from borderline matches.
+**Matching discipline**: a match requires both crossing a similarity threshold (`ScoutFaceMatch.SAME_PERSON`) *and* beating the next-best candidate by a minimum margin (0.08f) — if two people score similarly close, Scout says nothing rather than guessing wrong. `findBestMatchNameWithScore()` additionally exposes the winning score so `MainActivity` only calls `addNamedEmbedding()` (accumulating training samples) on confidently-matched frames, preventing profile pollution from borderline matches.
 
 **Fixed-capacity profiles**: each named person caps at 12 stored embeddings; once full, a new embedding replaces whichever existing one is most redundant (highest cosine similarity to the incoming sample) rather than the profile freezing on whatever 12 frames happened to be captured first.
 
@@ -138,7 +138,7 @@ See §8 (Face Recognition) — `PeopleDb` (`scout_people.db`) is the face-recogn
 
 **"Forget"**: "Scout, forget [name]" wipes both the `people` row and every `person_embeddings` row for that name.
 
-**Model history**: originally a 192-dim model; upgraded to the current 512-dim ArcFace/MobileFaceNet model, with `PeopleDb`'s `onUpgrade()` clearing incompatible old embeddings (names preserved) on that schema bump.
+**Model history**: originally a 192-dim model; upgraded to the current 512-dim ArcFace/MobileFaceNet model, with `PeopleDb`'s `onUpgrade()` clearing incompatible old embeddings (names preserved) on that schema bump. Replaced by AuraFace v1 in December 2026 (license and accuracy), clearing them once more.
 
 ---
 

@@ -15,9 +15,9 @@ package com.example.scoutface.brain
  * stricter bar on top: a proactive SPOKEN identity claim ("Hey Patrick,
  * good to see you again.") is a materially stronger commitment than a
  * silent internal match, so it requires MainActivity's existing
- * CONFIDENT_EMBED_THRESHOLD (0.72, already used to gate whether a match is
+ * CONFIDENT_EMBED_THRESHOLD (ScoutFaceMatch.SURE, already used to gate whether a match is
  * confident enough to be added to a person's stored profile) rather than
- * PeopleDb's own looser default acceptance threshold (0.65).
+ * PeopleDb's own looser default acceptance threshold (ScoutFaceMatch.SAME_PERSON).
  *
  * Real-device finding (Fold 7): MainActivity.maybeMakeReturnGreeting()
  * previously never considered identity at all -- confirmed via investigation

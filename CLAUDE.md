@@ -38,7 +38,7 @@ Android Studio only — Build → Clean Project, then Build → Assemble Project
   in any spoken response or TTS output.
 
 ## Architecture quick reference
-- **Face recognition**: ArcFace MobileFaceNet, 512-dim, L2-normalized, threshold 0.65f
+- **Face recognition**: AuraFace v1 (Apache 2.0), 512-dim, L2-normalized, levels in `ScoutFaceMatch`
 - **PeopleDb v4**: Two embedding stores — `people.embedding` (single BLOB, used by `findBestMatch`)
   and `person_embeddings` table (up to 12 per name, used by `findBestMatchName`)
 - **EMBED_INTERVAL_MS = 2000**: embeddings throttled to once every 2 seconds

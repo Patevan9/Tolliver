@@ -1154,15 +1154,10 @@ class SettingsActivity : AppCompatActivity() {
                 "──────────────────────────\n" +
                 "FACE RECOGNITION\n\n" +
 
-                "MobileFaceNet\n" +
-                "MIT License · Copyright © 2019 syaringan357\n" +
-                "Lightweight on-device face recognition model\n" +
-                "github.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing\n\n" +
-
-                "ArcFace (InsightFace)\n" +
-                "License: Under review — see insightface.ai\n" +
-                "Face recognition training framework\n" +
-                "github.com/deepinsight/insightface\n\n" +
+                "AuraFace v1\n" +
+                "Apache 2.0 · by fal\n" +
+                "Recognizes people you introduce. Converted and shrunk for phones.\n" +
+                "huggingface.co/fal/AuraFace-v1\n\n" +
 
                 "TensorFlow Lite\n" +
                 "Apache 2.0 · Copyright © Google LLC\n" +

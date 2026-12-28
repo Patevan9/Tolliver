@@ -1,5 +1,6 @@
 package com.example.scoutface
 
+import com.example.scoutface.brain.ScoutFaceMatch
 import android.content.Context
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
@@ -8,7 +9,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class PeopleDb private constructor(context: Context, private val guard: MemoryGuard) :
-    SQLiteOpenHelper(context, "scout_people.db", null, 4, guard) {
+    SQLiteOpenHelper(context, "scout_people.db", null, 5, guard) {
 
     constructor(context: Context) : this(context, MemoryGuard(context, "scout_people.db"))
 
@@ -52,6 +53,12 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
             // Face model upgraded from 192-dim to 512-dim (ArcFace). Old embeddings
             // are incompatible — clear them so Scout re-learns faces fresh.
             // Names are preserved; only the stored face vectors are removed.
+            db.execSQL("DELETE FROM person_embeddings;")
+            db.execSQL("UPDATE people SET embedding = NULL;")
+        }
+        if (oldVersion < 5) {
+            // New face model (AuraFace). Its numbers cannot be compared with the old ones,
+            // so everyone is introduced once more. Names and everything else stay.
             db.execSQL("DELETE FROM person_embeddings;")
             db.execSQL("UPDATE people SET embedding = NULL;")
         }
@@ -181,7 +188,7 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
     // Returns the matched name, or null when no candidate passes the threshold OR when the
     // top two candidates are too close to call (margin < minMargin). The margin check prevents
     // Scout from guessing when two people score similarly — it says nothing rather than picking wrong.
-    fun findBestMatchName(embedding: FloatArray, threshold: Float = 0.65f, minMargin: Float = 0.08f): String? {
+    fun findBestMatchName(embedding: FloatArray, threshold: Float = ScoutFaceMatch.SAME_PERSON, minMargin: Float = 0.08f): String? {
         return try {
             val sorted = scoreByPerson(embedding).entries.sortedByDescending { it.value }
             val best = sorted.firstOrNull() ?: return null
@@ -195,7 +202,7 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
     }
 
     // Same as findBestMatchName but also returns the winning score so callers can gate on confidence.
-    fun findBestMatchNameWithScore(embedding: FloatArray, threshold: Float = 0.65f, minMargin: Float = 0.08f): Pair<String, Float>? {
+    fun findBestMatchNameWithScore(embedding: FloatArray, threshold: Float = ScoutFaceMatch.SAME_PERSON, minMargin: Float = 0.08f): Pair<String, Float>? {
         return try {
             val sorted = scoreByPerson(embedding).entries.sortedByDescending { it.value }
             val best = sorted.firstOrNull() ?: return null
@@ -230,7 +237,7 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
         guard.discardCopy()
     }
 
-    fun findBestMatch(embedding: FloatArray, threshold: Float = 0.65f): String? {
+    fun findBestMatch(embedding: FloatArray, threshold: Float = ScoutFaceMatch.SAME_PERSON): String? {
         return try {
             val cursor = readableDatabase.rawQuery(
                 "SELECT face_hash, embedding FROM people WHERE embedding IS NOT NULL AND name IS NOT NULL AND name != '';",

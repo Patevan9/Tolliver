@@ -2,6 +2,7 @@ package com.example.scoutface
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -9,17 +10,37 @@ import java.nio.ByteOrder
 import java.nio.channels.FileChannel
 import kotlin.math.sqrt
 
-// MobileFaceNet trained with InsightFace/ArcFace loss (512-dim embeddings).
+// AuraFace v1 by fal (Apache 2.0, trained on data cleared for commercial use), shrunk to
+// 8-bit weights. Credits: assets/licenses/AuraFace-LICENSE.txt. Match levels: ScoutFaceMatch.
 // Input: 112x112 RGB, (px - 127.5) / 128 per channel. Output: [1, 512] float.
 class FaceEmbedder(context: Context) {
 
     companion object {
-        private const val MODEL_FILE = "MobileFaceNet.tflite"
+        private const val MODEL_FILE = "auraface_v1_int8.tflite"
         private const val INPUT_SIZE = 112
         private const val EMBEDDING_SIZE = 512
     }
 
-    private val interpreter: Interpreter = Interpreter(loadModelFile(context))
+    // Opened on first use, on the face thread: it is 66 MB and would hold up the screen.
+    private val opened = lazy {
+        Interpreter(loadModelFile(context.applicationContext), Interpreter.Options().setNumThreads(2))
+    }
+    private val interpreter: Interpreter by opened
+
+    /** How long the last face took, in milliseconds. */
+    @Volatile
+    var lastRunMs = 0L
+        private set
+
+    /** Opens the model and runs it once on an empty picture, so the first real face is not slow. */
+    fun warmUp() {
+        val start = System.currentTimeMillis()
+        val blank = Bitmap.createBitmap(INPUT_SIZE, INPUT_SIZE, Bitmap.Config.ARGB_8888)
+        getEmbedding(blank)
+        val readyMs = System.currentTimeMillis() - start
+        getEmbedding(blank)
+        Log.i("ScoutFace", "Face model ready in $readyMs ms, one face takes $lastRunMs ms")
+    }
 
     fun getEmbedding(faceBitmap: Bitmap): FloatArray {
         val resized = if (faceBitmap.width == INPUT_SIZE && faceBitmap.height == INPUT_SIZE) {
@@ -31,7 +52,9 @@ class FaceEmbedder(context: Context) {
         val input = bitmapToInputBuffer(resized)
         val output = Array(1) { FloatArray(EMBEDDING_SIZE) }
 
+        val start = System.currentTimeMillis()
         interpreter.run(input, output)
+        lastRunMs = System.currentTimeMillis() - start
 
         return l2Normalize(output[0])
     }
@@ -74,6 +97,6 @@ class FaceEmbedder(context: Context) {
     }
 
     fun close() {
-        interpreter.close()
+        if (opened.isInitialized()) interpreter.close()
     }
 }

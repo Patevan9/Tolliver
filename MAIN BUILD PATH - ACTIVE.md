@@ -12,7 +12,7 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## Current Priorities
 
-1. **Closed beta on Google Play.** Confirm the package ID, test 8 on the Fold, settle the face model license, publish the privacy page, upload. See `Play_Store_Beta.md`.
+1. **Closed beta on Google Play.** Confirm the package ID, test 9 on the Fold, publish the privacy page, upload. See `Play_Store_Beta.md`.
 2. **Stability on real phones:** heat, battery, voice, face recognition.
 
 ---
@@ -21,7 +21,6 @@ What's actually being worked on right now. Completed work is removed from this d
 
 - **Play Asset Delivery (PAD) wiring** — `ModelDownloadActivity` currently delivers the ~669MB TinyLlama model via Android's `DownloadManager` from a GitHub Release asset URL, which works end-to-end (this replaced an earlier unfilled-placeholder state). Wiring Play Asset Delivery as an alternative/replacement delivery mechanism for a real Play Store release is still unstarted — not urgent since the current mechanism is functional, but worth deciding on before a real store submission.
 - **Play Store listing**: text and answers drafted in `Play_Store_Beta.md`. Screenshots, icon and banner still needed.
-- **Face recognition model license**: the source of `MobileFaceNet.tflite` is not recorded, and InsightFace models are non-commercial. See `Play_Store_Beta.md`.
 
 ---
 

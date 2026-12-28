@@ -18,19 +18,18 @@ Also surfaced in-app under Settings → Extras & Support → Licenses.
 - Copyright (c) Alibaba Cloud, Qwen Team
 - Used for: Tolliver's offline brain. Delivered by download on first run (not bundled).
 
-## ArcFace MobileFaceNet (InsightFace)
-- File: app/src/main/assets/MobileFaceNet.tflite
-- Source: https://github.com/deepinsight/insightface
-- License: **UNCONFIRMED.** The InsightFace code is MIT, but its published trained models are for
-  non-commercial research only. Where this exact file came from is not recorded. Must be settled
-  before Tolliver is sold (see `Play_Store_Beta.md`).
-- Used for: on-device face recognition — produces 512-dimensional embeddings for identifying family members.
+## AuraFace v1
+- File: app/src/main/assets/auraface_v1_int8.tflite
+- Source: https://huggingface.co/fal/AuraFace-v1 (`glintr100.onnx`, SHA-256 a7933ea5330113b01c9b60351d8f4c33003f145d8470ac5f0e52ee2effe25c60)
+- License: Apache 2.0, full text in app/src/main/assets/licenses/AuraFace-LICENSE.txt
+- Changes: converted to TensorFlow Lite, weights shrunk to 8 bits.
+- Used for: on-device face recognition of people the owner introduces.
 
 ## TensorFlow Lite
 - Source: https://www.tensorflow.org/lite
 - License: Apache 2.0
 - Copyright (c) Google LLC
-- Used for: running MobileFaceNet.tflite on-device.
+- Used for: running AuraFace on-device.
 
 ## ML Kit — Face Detection & Image Labeling
 - Source: https://developers.google.com/ml-kit

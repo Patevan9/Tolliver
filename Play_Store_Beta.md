@@ -5,8 +5,10 @@ Last updated: December 28, 2026. Nothing here has been uploaded or published. Pu
 ## Confirm first (cannot be changed after the first upload)
 The bundle uses the ID **`com.lippyrobotics.tolliver`**, matching the published apps `com.lippyrobotics.rollabop` and `com.lippyrobotics.recipearl`. No public Tolliver page exists, so a draft can only be seen in Play Console. **Patrick must confirm what the Console shows.** If it already has another ID, change the one line in `app/build.gradle.kts` and `scripts/check_play_bundle.sh`, then rebuild.
 
-## Settle before Tolliver is sold, best before outside testers
-**Face recognition model license.** Records say `MobileFaceNet.tflite` is InsightFace trained. InsightFace's published models are for non-commercial research only. The exact source of our file is not recorded. Find the source and its license, get permission, or replace the model. A replacement means everyone must be introduced again.
+## Face recognition model: replaced
+The old model's license was not safe for a paid app, so it is gone. Tolliver now uses **AuraFace v1** by fal: Apache 2.0, and its maker says it was trained on commercially and publicly available data so it can be used commercially. The maker does not publish the list of training photos, so that is their word, not something we could check. Credits rule in general: listing a file in the credits is enough for MIT and Apache licenses, never for "non-commercial" ones.
+
+Conversion: `onnx2tf` 1.28.8, then TensorFlow Lite 2.19 with default 8-bit weights. Matching levels and measurements: `ScoutFaceMatch.kt`.
 
 ## Build and check
 ```
@@ -15,6 +17,14 @@ export PLAY_KEYSTORE=<private repo>/play-signing/upload.p12 PLAY_KEYSTORE_PASSWO
 scripts/check_play_bundle.sh <bundle.aab> <bundletool.jar> 74E4A4E3A223106322A750729E2B20007E111DCCAA01D357A05DB38799FB1FF4
 ```
 Upload only when it prints READY. Choose Google-managed app signing (Play App Signing).
+
+## Already in the Console (screenshot, December 28, 2026)
+A Tolliver draft exists, not submitted. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io. The package name was not visible.
+
+Needs changing before review:
+- The privacy page there (December 8) says conversations never leave the phone, lists OpenAI and Claude as if available, and says suitable for all ages. Replace it with `privacy.html`.
+- Audience: 18 and over is safer, because Gemini keys are for adults.
+- Check Data safety against the answers below.
 
 ## Play Console steps
 1. Open or create Tolliver: App, Free. (Google does not let a free app become paid later. The planned $19.99 unlock would be an in-app purchase, so Free is right.)

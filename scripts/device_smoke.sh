@@ -52,6 +52,7 @@ front(){ adb shell dumpsys activity activities | grep topResumedActivity | head 
 say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
 check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
 db()   { adb shell "run-as $PKG sqlite3 databases/scout_truth.db \"$1\"" 2>&1 | tr -d '\r'; }
+faces() { adb shell "run-as $PKG sqlite3 databases/scout_people.db \"$1\"" 2>&1 | tr -d '\r'; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 crashes() { adb logcat -d -b crash | grep -c "$PKG"; }
 # A restarted, empty process does not count: one of our screens (or a permission
@@ -81,6 +82,7 @@ adb shell am force-stop $PKG
 # A name the old app wrote itself, plus a taught memory that must survive.
 db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Scout',1.0,'system_default',1,1,1),('test_friend','favorite_color','teal',1.0,'spoken_teach',1,1,1);"
 db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_before.txt"
+faces "INSERT INTO people(name,face_hash,first_met,last_seen,embedding) VALUES('Testy','h1',1,1,x'00');"
 check "test memories written" "grep -q teal '$OUT/db_before.txt'"
 
 check "new version updates over it" "adb install -r -g '$NEW' | grep -q Success"
@@ -88,6 +90,10 @@ adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 20; shot 1_after_update
 db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_after.txt"
 check "taught memory survived the update" "grep -q 'test_friend|favorite_color|teal' '$OUT/db_after.txt'"
+faces "SELECT name, embedding IS NULL FROM people WHERE face_hash='h1';" | tee "$OUT/faces_after.txt"
+check "a person's name is kept, their old face data is gone" "grep -q 'Testy|1' '$OUT/faces_after.txt'"
+adb logcat -d -s ScoutFace:* | grep "Face model" | cut -c1-160 | sed 's/^/KEY| /' | tee "$OUT/face_model.txt"
+check "face model runs" "grep -q 'Face model ready' '$OUT/face_model.txt'"
 check "old default name became Tolliver"  "grep -q 'scout|name|Tolliver' '$OUT/db_after.txt'"
 check "app is running after update" alive
 

@@ -127,6 +127,7 @@ import com.example.scoutface.brain.ScoutPendingAnswerGate
 import com.example.scoutface.brain.ScoutSpeechCompletionPolicy
 import com.example.scoutface.brain.ScoutSpeechDispatchGuard
 import com.example.scoutface.brain.ScoutGreetingIdentity
+import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
 import com.example.scoutface.brain.ScoutVisionGate
@@ -807,11 +808,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private var lastFaceIdentityUpdatedMs: Long = 0L
 
-    private val EMBED_INTERVAL_MS = 2_000L
-
     // Minimum score to add an embedding to a person's stored profile. Higher than the
-    // recognition threshold (0.65) so borderline matches don't pollute other people's profiles.
-    private val CONFIDENT_EMBED_THRESHOLD = 0.72f
+    // recognition threshold (ScoutFaceMatch.SAME_PERSON) so borderline matches don't pollute other people's profiles.
+    private val CONFIDENT_EMBED_THRESHOLD = ScoutFaceMatch.SURE
 
     // Face-Sample Quality Gate v1 (ScoutFaceSampleQuality) -- gates ONLY whether an
     // automatically-captured embedding is allowed to be STORED as a future recognition
@@ -1819,6 +1818,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         faceEmbedder = FaceEmbedder(this)
 
         embedExecutor = Executors.newSingleThreadExecutor()
+        embedExecutor.execute {
+            try {
+                faceEmbedder.warmUp()
+            } catch (e: Throwable) {
+                Log.e("ScoutFace", "Face model could not start", e)
+            }
+        }
 
     }
 
@@ -2964,7 +2970,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 // face detection/gaze-tracking above this point is unaffected, only
                                 // the expensive embedding model + DB lookup is deferred.
                                 if (startupSettled &&
-                                        embedNowMs - lastEmbedMs >= EMBED_INTERVAL_MS &&
+                                        embedNowMs - lastEmbedMs >= ScoutFaceMatch.gapMs(faceEmbedder.lastRunMs) &&
                                         largest != null &&
                                         embedRunning.compareAndSet(false, true)) {
 
@@ -3183,14 +3189,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                         }
                                                         try {
                                                             val emb2 = faceEmbedder.getEmbedding(fb2)
-                                                            val secMatch = peopleDb.findBestMatchNameWithScore(emb2, threshold = 0.62f)
+                                                            val secMatch = peopleDb.findBestMatchNameWithScore(emb2, threshold = ScoutFaceMatch.SECOND_PERSON)
                                                             var secName = secMatch?.first
                                                             // Vision-identity freshness gate: same reasoning as the
                                                             // primary face's resolvedNameScore just above -- only the
                                                             // confident multi-embedding match carries a real score.
                                                             var secNameScore: Float? = secMatch?.second
                                                             if (secName == null) {
-                                                                val h2 = peopleDb.findBestMatch(emb2, threshold = 0.62f)
+                                                                val h2 = peopleDb.findBestMatch(emb2, threshold = ScoutFaceMatch.SECOND_PERSON)
                                                                 if (h2 != null) {
                                                                     secName = peopleDb.getName(h2)
                                                                     secNameScore = null
@@ -5390,6 +5396,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             secondaryFaceName = lastSecondaryFaceName,
             secondaryFaceNameScore = lastSecondaryFaceScore,
             lastFaceIdentityUpdatedMs = lastFaceIdentityUpdatedMs,
+            identityFreshnessMs = ScoutFaceMatch.freshForMs(faceEmbedder.lastRunMs),
             identityConfidenceThreshold = CONFIDENT_EMBED_THRESHOLD
         )
 
