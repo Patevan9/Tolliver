@@ -96,3 +96,5 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 - Likely cause: gaze was measured from the camera, which sits at the screen's edge because the app always runs sideways. Worked out for a person straight in front: 14 to 29% off centre, 4 to 7 degrees of head turn.
 - Fix: `brain/ScoutEyeContact.kt` measures from the middle of his face, using the camera hole's real position and the person's face width as the ruler, then slowly settles on a single person (absorbs a tilted phone, up to 0.35 of the half picture). With several people he does not settle.
 - Going out as test 4, versionCode 1004.
+- Test 4 built from `4caacd3`, signed with the same certificate, sent to Patrick in the chat. 61,065,643 bytes, SHA-256 `235c9cfc5ef806184acb187340d4288de2a6f52c2dad00d8912ea209d84af267`. 792 unit tests pass. **Next APK: trialVersion 1005 or higher.**
+- Not yet confirmed on a real phone: that he now looks straight at Patrick, folded and unfolded, and with the phone turned either way round.

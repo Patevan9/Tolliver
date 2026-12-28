@@ -1482,3 +1482,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 - Added `ScoutBodyLanguage`: small, irregular nods, leans, phrase accents, glances and idle looks, coordinated with the eyes, brows, lids and mouth. Listening and thinking looks now ease in and out.
 - Nine-direction head turn and brain-file self-repair reach the phone for the first time in this build.
 - Test 3 (versionCode 1003) was built and signed in the cloud session and sent directly to Patrick. Not merged to `main`. Details in `HANDOFF.md`.
+
+**Test 4 (versionCode 1004), same day:** Patrick confirmed the movement in test 3 is just right, but he looked to the right instead of at the person. Gaze is now measured from the middle of his face instead of from the camera at the screen's edge, and settles into eye contact (`ScoutEyeContact`). Not merged to `main`.
