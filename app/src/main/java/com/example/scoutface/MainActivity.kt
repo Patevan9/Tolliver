@@ -2108,7 +2108,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         prefs      = getSharedPreferences(PREFS,        Context.MODE_PRIVATE)
         scoutPrefs = getSharedPreferences("scout_prefs", Context.MODE_PRIVATE)
 
+        // Must stay ahead of every memory store below.
+        val resetDone = MemoryReset.eraseIfPending(this)
+
         truthDb = TruthDb(this)
+
+        if (resetDone != null) {
+            // The name the owner gave him is a setting, like his voice, and is kept.
+            scoutPrefs.getString("robot_name", null)?.takeIf { it.isNotBlank() && it != "Tolliver" }?.let {
+                truthDb.upsertFact(ENTITY_SCOUT, FactKey.NAME, it, 1.0f, "user_setting")
+            }
+            android.widget.Toast.makeText(
+                this,
+                if (resetDone) "Memory erased. Starting fresh."
+                else "Some memories could not be erased. This will be tried again next time the app opens.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
 
         convoDb = ConversationDb(this)
 

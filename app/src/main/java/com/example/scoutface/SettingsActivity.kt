@@ -234,7 +234,7 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(cardGroup(
             navRow("Memory Export", "", "Coming in a future release") { toast("Memory Export coming in a future release.") },
             navRow("Memory Import", "", "Coming in a future release") { toast("Memory Import coming in a future release.") },
-            navRow("Reset Memory Layers", "", "Clear Tolliver's memory", DESTRUCTIVE) { confirmReset() }
+            navRow("Reset Memory", "", "Erase everything he has learned", DESTRUCTIVE) { confirmReset() }
         ))
 
         body.addView(footerNote("Your data stays private. All memory files stay on your device unless you choose to share them."))
@@ -977,21 +977,36 @@ class SettingsActivity : AppCompatActivity() {
 
     // ─── DIALOGS ────────────────────────────────────────────────
 
+    // Two steps on purpose: this cannot be undone, and one stray tap must not do it.
     private fun confirmReset() {
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Reset Memory Layers")
-            .setMessage("This will permanently erase Tolliver's learned memories and learned face data. Tolliver's built-in knowledge will not be affected.\n\nContinue?")
-            .setPositiveButton("Reset") { _, _ ->
-                try {
-                    val db = PeopleDb(this)
-                    db.forgetEveryone()
-                    db.close()
-                    toast("Memory layers reset.")
-                } catch (e: Exception) {
-                    toast("Error: ${e.message}")
-                }
-            }
+            .setTitle("Erase everything Tolliver has learned?")
+            .setMessage(
+                "This erases:\n" +
+                "  · Everyone he knows, with their names and faces\n" +
+                "  · Every fact you taught him\n" +
+                "  · Habits and routines he noticed\n" +
+                "  · Past chats and his journal\n" +
+                "  · Memory exports still stored in the app\n\n" +
+                "This keeps:\n" +
+                "  · His name, voice and your settings\n" +
+                "  · His offline brain, so there is no new download\n\n" +
+                "Exports you already shared or saved somewhere else are not erased."
+            )
+            .setPositiveButton("Continue") { _, _ -> confirmResetFinal() }
             .setNegativeButton("Cancel", null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(DESTRUCTIVE)
+    }
+
+    private fun confirmResetFinal() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Are you sure?")
+            .setMessage("This cannot be undone. Tolliver will restart and will not remember you.")
+            .setPositiveButton("Erase everything") { _, _ ->
+                if (!MemoryReset.requestAndRestart(this)) toast("Nothing was erased. Please try again.")
+            }
+            .setNegativeButton("Keep his memories", null)
             .show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(DESTRUCTIVE)
     }

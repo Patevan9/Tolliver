@@ -222,20 +222,6 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
         guard.discardCopy()
     }
 
-    /** Erases every saved face. Both tables: recognition reads person_embeddings too. */
-    fun forgetEveryone() {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            db.execSQL("DELETE FROM people;")
-            db.execSQL("DELETE FROM person_embeddings;")
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-        guard.discardCopy()
-    }
-
     fun findBestMatch(embedding: FloatArray, threshold: Float = 0.65f): String? {
         return try {
             val cursor = readableDatabase.rawQuery(

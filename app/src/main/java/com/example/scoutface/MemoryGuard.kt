@@ -16,7 +16,7 @@ import java.io.File
 class MemoryGuard(context: Context, private val dbName: String) : DatabaseErrorHandler {
 
     private val dbFile: File = context.getDatabasePath(dbName)
-    private val copy = ScoutMemoryCopy(File(context.noBackupFilesDir, "memory_copy/$dbName"), ::isSound)
+    private val copy = ScoutMemoryCopy(File(context.noBackupFilesDir, "$COPY_DIR/$dbName"), ::isSound)
 
     init {
         if (copy.restoreIfLost(dbFile)) Log.w(TAG, "$dbName was missing; restored the saved copy")
@@ -60,6 +60,7 @@ class MemoryGuard(context: Context, private val dbName: String) : DatabaseErrorH
     }
 
     companion object {
+        const val COPY_DIR = "memory_copy"
         private const val TAG = "MemoryGuard"
         private const val MIN_AGE_MS = 60L * 60L * 1000L
         // Shared, because Settings opens its own instances of the same databases.
