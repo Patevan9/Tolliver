@@ -3,6 +3,7 @@ package com.example.scoutface
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.example.scoutface.brain.ScoutMemoryErase
 import java.io.File
 import kotlin.system.exitProcess
@@ -42,6 +43,7 @@ object MemoryReset {
             copyDir = File(context.noBackupFilesDir, MemoryGuard.COPY_DIR)
         )
         if (done) prefs.edit().remove(PREF_PENDING).commit()
+        Log.i("MemoryReset", "Everything learned erased=$done")
         return done
     }
 }

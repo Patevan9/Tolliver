@@ -2,6 +2,7 @@
 # Runs on a booted emulator (see .github/workflows/device-smoke.yml).
 # usage: device_smoke.sh <old.apk> <new.apk> <output dir>
 # PART=update  update over the old app, memories, fold sizes
+# PART=reset   Reset Memory through its real buttons
 # PART=brain   first run: interrupted download, load the brain, show the face
 # Proves: the update installs over the old app, saved memories survive it, the app
 # opens without crashing, and it survives the screen changing size like a fold.
@@ -106,52 +107,6 @@ db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_rest
 check "damaged memories were restored" "grep -q 'test_friend|favorite_color|teal' '$OUT/db_restored.txt'"
 check "app is running after the restore" alive
 
-# Reset Memory, through the real buttons in Settings.
-tap() {
-  local xy
-  for n in 1 2 3 4 5 6; do
-    # Removed first: a failed dump must not leave the previous screen to be tapped.
-    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > "$OUT/dump.txt" 2>&1
-    adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
-    xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
-import re,sys
-for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
-    t=re.search(r' text="([^"]*)"',n); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
-    if t and b and t.group(1).lower()==sys.argv[1].lower():
-        x1,y1,x2,y2=map(int,b.groups())
-        if y2>y1: print((x1+x2)//2,(y1+y2)//2); break
-PY
-)
-    [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
-    # Half-way up the real screen, whatever its size (the emulator's is only 640x320).
-    read -r W H < <(python3 -c "import sys; from PIL import Image; print(*Image.open(sys.argv[1]).size)" "$OUT/8_settings.png")
-    adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*40/100)) 500; sleep 2
-  done
-  say "INFO button not found: $1; in front: $(front); $(tr '\n' ' ' < "$OUT/dump.txt" | cut -c1-150)"
-  grep -oE ' text="[^"]+"' "$OUT/ui.xml" | head -30 | sed 's/^/TXT| /'
-  shot lost; python3 - "$OUT/lost.png" <<'PY'
-import sys,base64,io
-from PIL import Image
-im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((640,640)); b=io.BytesIO(); im.save(b,'JPEG',quality=60)
-print("LOST|"+base64.b64encode(b.getvalue()).decode())
-PY
-  return 1
-}
-adb shell am force-stop $PKG
-db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Buddy',1.0,'user_setting',1,1,1);"
-adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 14; PID=$(adb shell pidof $PKG | tr -d '\r')
-adb shell "run-as $PKG sh -c 'echo {} > files/scout_export_1.json; echo {} > files/scout_habits.json'"
-adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
-tap "My Household" && tap "Reset Memory" && tap "Continue"; REACHED=$?; shot 10_reset_final
-check "both warnings were shown" "[ $REACHED = 0 ]"
-check "nothing is erased before the last button" "db 'SELECT value FROM entity_memory;' | grep -q teal"
-[ $REACHED = 0 ] && tap "Erase everything"; sleep 18; shot 11_after_reset
-db "SELECT entity,fact_key,value FROM entity_memory;" | tee "$OUT/db_reset.txt"
-check "taught memory was erased" "grep -q 'scout|name' '$OUT/db_reset.txt' && ! grep -q teal '$OUT/db_reset.txt'"
-check "the name he was given was kept" "grep -q 'scout|name|Buddy' '$OUT/db_reset.txt'"
-check "export file was erased" "! adb shell run-as $PKG ls files | grep -q scout_export"
-check "app restarted by itself" "alive && [ '$PID' != \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
-
 fi
 
 if [ "$PART" = brain ]; then
@@ -207,6 +162,67 @@ if [ "$PART" = brain ]; then
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
   check "brain loaded" "grep -q 'Offline brain ready' '$OUT/live.log'"
   check "face screen is in front" "front | grep -q '\.MainActivity'"
+fi
+
+if [ "$PART" = reset ]; then
+# Reset Memory, through the real buttons in Settings.
+check "new version installs" "adb install -g '$NEW' | grep -q Success"
+"$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null &
+tap() {
+  local xy
+  for n in 1 2 3 4 5 6; do
+    # Removed first: a failed dump must not leave the previous screen to be tapped.
+    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > "$OUT/dump.txt" 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+    xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+import re,sys
+for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
+    t=re.search(r' text="([^"]*)"',n); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if t and b and t.group(1).lower()==sys.argv[1].lower():
+        x1,y1,x2,y2=map(int,b.groups())
+        if y2>y1: print((x1+x2)//2,(y1+y2)//2); break
+PY
+)
+    [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
+    # Half-way up the real screen, whatever its size (the emulator's is only 640x320).
+    read -r W H < <(python3 -c "import sys; from PIL import Image; print(*Image.open(sys.argv[1]).size)" "$OUT/8_settings.png")
+    adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*40/100)) 500; sleep 2
+  done
+  say "INFO button not found: $1; in front: $(front); $(tr '\n' ' ' < "$OUT/dump.txt" | cut -c1-150)"
+  grep -oE ' text="[^"]+"' "$OUT/ui.xml" | head -30 | sed 's/^/TXT| /'
+  shot lost; python3 - "$OUT/lost.png" <<'PY'
+import sys,base64,io
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((640,640)); b=io.BytesIO(); im.save(b,'JPEG',quality=60)
+print("LOST|"+base64.b64encode(b.getvalue()).decode())
+PY
+  return 1
+}
+onboard_start; sleep 16
+adb shell am force-stop $PKG
+db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Buddy',1.0,'user_setting',1,1,1),('test_friend','favorite_color','teal',1.0,'spoken_teach',1,1,1);"
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 14; PID=$(adb shell pidof $PKG | tr -d '\r')
+adb shell "run-as $PKG sh -c 'echo {} > files/scout_export_1.json; echo {} > files/scout_habits.json'"
+check "memories, export and safety copy exist first" "db 'SELECT value FROM entity_memory;' | grep -q teal && adb shell run-as $PKG ls files no_backup/memory_copy | tr '\n' ' ' | grep -q 'scout_export_1.*scout_truth.db'"
+adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
+tap "My Household" && tap "Reset Memory" && tap "Continue"; REACHED=$?
+check "both warnings were shown" "[ $REACHED = 0 ]"
+check "nothing is erased before the last button" "db 'SELECT value FROM entity_memory;' | grep -q teal"
+[ $REACHED = 0 ] && tap "Erase everything"
+# Looked at right away and repeatedly: the emulator sometimes dies when an app restarts.
+for n in $(seq 1 10); do
+  NEWPID=$(adb shell pidof $PKG | tr -d '\r')
+  db "SELECT entity,fact_key,value FROM entity_memory;" > "$OUT/db_reset.txt"
+  adb shell "run-as $PKG sh -c 'ls files; echo LISTED'" > "$OUT/files_reset.txt" 2>&1
+  [ -n "$NEWPID" ] && [ "$NEWPID" != "$PID" ] && grep -q 'scout|name' "$OUT/db_reset.txt" && grep -q LISTED "$OUT/files_reset.txt" && break
+  sleep 2
+done
+cat "$OUT/db_reset.txt"; grep -h "MemoryReset" "$OUT/live.log" | cut -c1-160 | sed 's/^/RST| /'
+online && say "INFO emulator is still running" || say "INFO emulator died; anything it did not answer counts as FAIL"
+check "app restarted by itself" "[ -n '$NEWPID' ] && [ '$NEWPID' != '$PID' ]"
+check "taught memory was erased" "grep -q 'scout|name' '$OUT/db_reset.txt' && ! grep -q teal '$OUT/db_reset.txt'"
+check "the name he was given was kept" "grep -q 'scout|name|Buddy' '$OUT/db_reset.txt'"
+check "export file was erased" "grep -q LISTED '$OUT/files_reset.txt' && ! grep -q scout_export '$OUT/files_reset.txt'"
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"; head -90 "$OUT/crash.txt" | sed 's/^/NEW| /'
