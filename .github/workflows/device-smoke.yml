@@ -21,12 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: update, part: update, api: 34, opts: "-gpu swiftshader_indirect -noaudio" }
-          # The emulator program itself dies in some setups once the brain is up, so
-          # the full first run is tried on several.
-          - { name: brain-android13, part: brain, api: 33, opts: "-gpu swiftshader_indirect -noaudio" }
-          - { name: brain-android14, part: brain, api: 34, opts: "-gpu swiftshader_indirect -feature -Vulkan" }
-          - { name: brain-android15, part: brain, api: 35, opts: "-gpu swiftshader_indirect -noaudio" }
+          - { name: update, part: update, api: 34, camera: emulated, baseline: 0 }
+          # The emulator program dies soon after the main screen opens. The previous
+          # version and a run without a camera show whether this version is to blame.
+          - { name: brain-previous-version, part: brain, api: 34, camera: emulated, baseline: 1 }
+          - { name: brain-no-camera-13, part: brain, api: 33, camera: none, baseline: 0 }
+          - { name: brain-no-camera-14, part: brain, api: 34, camera: none, baseline: 0 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +84,7 @@ jobs:
           rm -rf ../old
           # Free their memory for the emulator.
           ./gradlew --stop; pkill -f KotlinCompileDaemon || true
+      - run: pip install --quiet --break-system-packages pillow
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -92,6 +93,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PART: ${{ matrix.part }}
+          BASELINE: ${{ matrix.baseline }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -99,7 +101,7 @@ jobs:
           ram-size: 5120M
           disk-size: 12G
           cores: 4
-          emulator-options: -no-window ${{ matrix.opts }} -no-boot-anim -camera-front emulated -camera-back none -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -feature -Vulkan -no-boot-anim -camera-front ${{ matrix.camera }} -camera-back none -no-snapshot
           script: ./scripts/device_smoke.sh apks/old.apk apks/new.apk smoke-out
       - name: Host health after the test
         if: always()

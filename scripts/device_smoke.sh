@@ -11,10 +11,34 @@ mkdir -p "$OUT"
 ADB=$(command -v adb)
 [ -s "$OLD" ] && [ -s "$NEW" ] || { echo "Missing APK: nothing was tested"; exit 2; }
 PART=${PART:-update}
+[ "${BASELINE:-0}" = 0 ] || NEW=$OLD
 # Every device call is time-limited: a dead emulator must fail the test, not hang it.
 adb()  { timeout 90 "$ADB" "$@"; }
 host() { echo "HOST| $(date -u +%T) $(free -m | awk '/Mem/{print "mem_avail="$7"MB"}') $(df -m / | awk 'NR==2{print "disk_free="$4"MB"}') emulator=$(pgrep -c qemu-system)"; }
 online() { [ "$(adb get-state 2>/dev/null)" = device ]; }
+# Ends the test with whatever the phone logged before its emulator went away.
+died() {
+  say "FAIL emulator died; last things the phone logged:"
+  grep -hE " (ScoutBrain|ScoutStartupTiming)" "$OUT/live.log" | tail -30 | cut -c1-200 | sed 's/^/KEY| /'
+  grep -iE "camera|AudioRecord|AudioFlinger|SpeechRecog|goldfish|ranchu|EGL|FATAL" "$OUT/live.log" | tail -25 | cut -c1-200 | sed 's/^/DEV| /'
+  tail -8 "$OUT/live.log" | cut -c1-200 | sed 's/^/END| /'
+  # A dump here means the emulator program itself crashed.
+  ls -lh /var/crash /var/lib/systemd/coredump core* 2>/dev/null | sed 's/^/DUMP| /'
+  sudo dmesg 2>/dev/null | tail -5 | cut -c1-220 | sed 's/^/DUMP| /'
+  host; exit 1
+}
+# The face is a slate-blue field with near-white eyes (colours in ScoutFaceView).
+face_drawn() {
+  python3 - "$1" <<'PY'
+import sys
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((400,400)); px=list(im.getdata())
+near=lambda t:sum(all(abs(a-b)<14 for a,b in zip(p,t)) for p in px)/len(px)
+bg,eye=near((0x44,0x58,0x6A)),near((0xFB,0xFA,0xF8))
+print(f"== INFO {sys.argv[1]} size={im.size} slate={bg:.0%} eye_white={eye:.1%}")
+sys.exit(0 if bg>.3 and eye>.005 else 1)
+PY
+}
 front(){ adb shell dumpsys activity activities | grep topResumedActivity | head -1 | tr -d '\r'; }
 say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
 check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
@@ -72,8 +96,11 @@ if [ "$PART" = brain ]; then
   "$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null & LIVE=$!
   onboard_start; sleep 25; host
   # Closed and reopened mid-download: must carry on, not reject a partial file.
-  adb shell am force-stop $PKG; sleep 2
-  adb shell am start -W -n $PKG/.MainActivity >/dev/null
+  # The old version is known to fail that, so as a baseline it runs uninterrupted.
+  if [ "${BASELINE:-0}" = 0 ]; then
+    adb shell am force-stop $PKG; sleep 2
+    adb shell am start -W -n $PKG/.MainActivity >/dev/null
+  fi
   for i in $(seq 1 50); do
     sleep 10; [ $((i % 3)) = 0 ] && host
     [ "$(adb get-state 2>/dev/null)" = device ] || { say "INFO emulator stopped responding"; break; }
@@ -81,18 +108,18 @@ if [ "$PART" = brain ]; then
     alive || break
   done
   if ! online; then
-    grep -hE " ScoutBrain" "$OUT/live.log" | cut -c1-200 | sed 's/^/KEY| /'
-    say "FAIL emulator died; last things the phone logged:"
-    grep -E " (ScoutBrain|LlamaEngine|ScoutLlama|ScoutLlamaController|ScoutStartup|CameraX|AndroidRuntime)" "$OUT/live.log" | tail -35 | cut -c1-210 | sed 's/^/BRN| /'
-    tail -20 "$OUT/live.log" | cut -c1-210 | sed 's/^/END| /'
-    host; exit 1
+    died
   fi
   say "INFO screen in front: $(front)"
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   check "emulator still alive" online
-  for i in 1 2 3 4; do sleep 10; online || break; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
+  sleep 2; shot 3a_face_first
+  for i in 1 2 3 4 5 6; do sleep 6; online || died; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
-  check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
+  online || died
+  [ "${BASELINE:-0}" = 1 ] || check "face is drawn" "face_drawn $OUT/4_face.png"
+  [ "${BASELINE:-0}" = 1 ] || check "face is drawn unfolded" "face_drawn $OUT/6_face_unfolded.png"
+  [ "${BASELINE:-0}" = 1 ] || check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
   check "brain loaded" "grep -q 'Offline brain ready' '$OUT/live.log'"
   check "face screen is in front" "front | grep -q '\.MainActivity'"
