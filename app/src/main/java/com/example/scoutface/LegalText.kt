@@ -70,7 +70,7 @@ object LegalText {
 
         "CHANGES AND CONTACT\n" +
         "If this policy changes, the date above will change and the new version will be in " +
-        "the app. Questions or requests: lippyroboticslabs@gmail.com\n\n" +
+        "the app. Questions or requests: lippytechlabs@gmail.com\n\n" +
 
         "Copyright © 2026 Patrick Evan Lippy. All rights reserved."
 

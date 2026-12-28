@@ -49,7 +49,7 @@ Needs changing before review:
   - Optional online features: weather, and cloud AI with your own Google Gemini key. Off until you agree.
 
   This is a free beta. Tolliver can make mistakes. He is a companion, not a source of medical, legal or emergency advice.
-- **Category:** Lifestyle. **Contact:** lippyroboticslabs@gmail.com
+- **Category:** Lifestyle. **Contact:** lippytechlabs@gmail.com
 - **Still needed:** a 512x512 icon, a 1024x500 banner and phone screenshots.
 
 ## App content answers (draft; Patrick checks and submits)

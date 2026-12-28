@@ -490,14 +490,14 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun sendReplyReport(reply: String, reason: String) {
         val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-            putExtra(Intent.EXTRA_EMAIL, arrayOf("lippyroboticslabs@gmail.com"))
+            putExtra(Intent.EXTRA_EMAIL, arrayOf("lippytechlabs@gmail.com"))
             putExtra(Intent.EXTRA_SUBJECT, "Tolliver reply report: $reason")
             putExtra(Intent.EXTRA_TEXT, "Reason: $reason\n\nWhat Tolliver said:\n$reply\n\nVersion ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n\nAdd anything else here (optional):\n")
         }
         try { startActivity(mail) } catch (_: Exception) {
             AlertDialog.Builder(this)
                 .setTitle("No email app found")
-                .setMessage("Please write to lippyroboticslabs@gmail.com and tell us what Tolliver said.")
+                .setMessage("Please write to lippytechlabs@gmail.com and tell us what Tolliver said.")
                 .setPositiveButton("Close", null)
                 .show()
         }
@@ -1278,7 +1278,7 @@ class SettingsActivity : AppCompatActivity() {
                 "this app under Settings > Privacy & Data.\n\n" +
 
                 "CONTACT\n" +
-                "Questions? Email us at lippyroboticslabs@gmail.com\n\n" +
+                "Questions? Email us at lippytechlabs@gmail.com\n\n" +
 
                 "Copyright © 2026 Patrick Evan Lippy. All rights reserved."
             )

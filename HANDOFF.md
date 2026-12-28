@@ -161,3 +161,5 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 
 ## Fewer builds (owner request, December 28, 2026)
 Do not make or send another APK for each change. Collect fixes, wait for Patrick's test 9 feedback, and send test 10 only when the batch is finished and checked. The Play bundle must be rebuilt with the confirmed ID, once, right before upload.
+
+- Support email is `lippytechlabs@gmail.com` (owner request, December 28, 2026). In the source now; reaches the phone with test 10.

@@ -192,7 +192,7 @@ class DiagReportActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SHOW_SHARE = "show_share"
-        private const val SUPPORT_EMAIL = "lippyroboticslabs@gmail.com"
+        private const val SUPPORT_EMAIL = "lippytechlabs@gmail.com"
 
         // Verbatim Privacy Policy disclosure wording — do not edit without updating
         // the app's Privacy Policy page.

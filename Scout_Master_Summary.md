@@ -1504,3 +1504,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 9, new face recognition, December 28, 2026:** InsightFace-trained `MobileFaceNet.tflite` (non-commercial models) replaced by AuraFace v1 (Apache 2.0), converted and shrunk to 66 MB. Far more accurate in testing (96% against 31% of right matches, with far fewer mistakes). Matching levels moved to `ScoutFaceMatch`. Saved face data is cleared once; names stay.
 
 **Package ID confirmed, December 28, 2026:** The Play Console draft is `com.scoutface.scout`. The Play build was corrected from the earlier guess. Patrick asked for fewer APKs: batch fixes and be sure first.
+
+**Support email changed, December 28, 2026:** now `lippytechlabs@gmail.com` everywhere in the app, privacy page, terms and store text. Older entries above show the previous address.
