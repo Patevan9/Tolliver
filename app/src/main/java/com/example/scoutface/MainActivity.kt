@@ -65,6 +65,7 @@ import com.example.scoutface.brain.CalendarDateParser
 import com.example.scoutface.brain.FactKey
 
 import com.example.scoutface.brain.ScoutBootStatus
+import com.example.scoutface.brain.ScoutEyeContact
 
 import com.example.scoutface.brain.AwarenessResolver
 import com.example.scoutface.brain.AwarenessState
@@ -2516,12 +2517,49 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         return faces.getOrNull(index)
     }
 
+    private val eyeContact = ScoutEyeContact()
+
+    // How far the front camera is right of and below the middle of his face, in millimetres.
+    // The camera hole gives its exact place on either screen of a foldable; a screen without
+    // one has the camera at the middle of its natural top edge.
+    private fun cameraFromFaceMm(): Pair<Float, Float> = try {
+        @Suppress("DEPRECATION") val display = windowManager.defaultDisplay
+        val m = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION") display.getRealMetrics(m)
+        val hole = if (android.os.Build.VERSION.SDK_INT >= 29)
+            display.cutout?.boundingRects?.firstOrNull { !it.isEmpty } else null
+        val w = m.widthPixels.toFloat()
+        val h = m.heightPixels.toFloat()
+        val (camX, camY) = if (hole != null) hole.exactCenterX() to hole.exactCenterY()
+        else when (display.rotation) {
+            android.view.Surface.ROTATION_90 -> 0f to h / 2f
+            android.view.Surface.ROTATION_180 -> w / 2f to h
+            android.view.Surface.ROTATION_270 -> w to h / 2f
+            else -> w / 2f to 0f
+        }
+        val at = IntArray(2).also { faceView.getLocationOnScreen(it) }
+        val mmX = 25.4f / m.xdpi
+        val mmY = 25.4f / m.ydpi
+        // No phone or tablet has its camera further than this from the middle.
+        ((camX - at[0] - faceView.width / 2f) * mmX).coerceIn(-180f, 180f) to
+            ((camY - at[1] - faceView.height / 2f) * mmY).coerceIn(-180f, 180f)
+    } catch (e: Exception) {
+        Log.w("ScoutCamera", "camera position unknown: ${e.message}")
+        0f to 0f
+    }
+
     // Turns a face's place in the camera image into where his eyes point.
-    private fun updateGaze(box: android.graphics.Rect, imgW: Int, imgH: Int, now: Long) {
-        var dx = (box.centerX() - imgW / 2f) / (imgW / 2f)
-        var dy = (box.centerY() - imgH / 2f) / (imgH / 2f)
-        if (abs(dx) < 0.08f) dx = 0f
-        if (abs(dy) < 0.08f) dy = 0f
+    private fun updateGaze(box: android.graphics.Rect, imgW: Int, imgH: Int, now: Long, faceCount: Int) {
+        val (camRightMm, camBelowMm) = cameraFromFaceMm()
+        val size = box.width().toFloat()
+        // The camera is ignored while he thinks, so a short gap does not mean they left.
+        if (now - lastGoodFaceSeenMs > 60_000L) eyeContact.reset()
+        val (dx, dy) = eyeContact.aim(
+            ScoutEyeContact.across(box.exactCenterX(), size, imgW.toFloat(), camRightMm),
+            ScoutEyeContact.down(box.exactCenterY(), size, imgH.toFloat(), camBelowMm),
+            (now - lastGazeUpdateMs).coerceIn(0L, 1_000L).toFloat(),
+            settle = faceCount == 1
+        )
         val rawX = (-dx * GAZE_TRACKING_GAIN * IRIS_MAX_X).coerceIn(-IRIS_MAX_X, IRIS_MAX_X)
         val rawY = (dy * IRIS_MAX_Y).coerceIn(-IRIS_MAX_Y, IRIS_MAX_Y)
         val dt = (now - lastGazeUpdateMs).coerceIn(0L, 1_000L).toFloat()
@@ -2763,7 +2801,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             val uprightH = if (rotation == 90 || rotation == 270) bitmapW else bitmapH
                             val focusFace = chooseFocusFace(faces, now, replying = eyesOnly)
                             if (eyesOnly) {
-                                if (focusFace != null) updateGaze(focusFace.boundingBox, uprightW, uprightH, now)
+                                if (focusFace != null) updateGaze(focusFace.boundingBox, uprightW, uprightH, now, faces.size)
                                 maybeRecycleBitmap()
                                 return@addOnSuccessListener
                             }
@@ -2816,7 +2854,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                     if (abs(dy) < 0.08f) dy = 0f
 
-                                    updateGaze(b, imgW, imgH, now)
+                                    updateGaze(b, imgW, imgH, now, faces.size)
 
                                     // Vision-led direct-address gate: does the current largest
                                     // face look like it's actually facing Scout? Extends the

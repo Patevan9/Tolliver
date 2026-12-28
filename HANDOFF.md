@@ -90,3 +90,9 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 - Building here: work in a separate clone, delete `gradle/gradle-daemon-jvm.properties` there, and swap `mavenCentral()` for Google's mirror `https://maven-central.storage-download.googleapis.com/maven2` (the usual hosts return 429). `ANDROID_HOME=/opt/android-sdk`, `./gradlew testDebugUnitTest assembleTrial -PtrialVersion=N`. Never commit those two edits.
 - **Next APK must use trialVersion 1004 or higher.** The GitHub trial workflow numbers itself from its own run count, so check it would be higher before ever using it again.
 - Next: Patrick's phone feedback on test 3 (movement amount, long use, heat and battery).
+
+## Checkpoint: eye contact (December 28, 2026)
+- Patrick on test 3: movement is just right (do not change its amount). Fault: he looks to the right instead of at the person.
+- Likely cause: gaze was measured from the camera, which sits at the screen's edge because the app always runs sideways. Worked out for a person straight in front: 14 to 29% off centre, 4 to 7 degrees of head turn.
+- Fix: `brain/ScoutEyeContact.kt` measures from the middle of his face, using the camera hole's real position and the person's face width as the ruler, then slowly settles on a single person (absorbs a tilted phone, up to 0.35 of the half picture). With several people he does not settle.
+- Going out as test 4, versionCode 1004.
