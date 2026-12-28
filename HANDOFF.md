@@ -137,3 +137,6 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Patrick approved: Reset Memory erases everything he has learned after a clear warning. Two steps in Settings, My Household. `MemoryReset` marks the reset and restarts the app; `ScoutMemoryErase` deletes the files before any memory is opened, and finishes an interrupted reset next time.
 - Kept: his name, voice, settings, API key, offline brain, diagnostic history (it has its own Clear button).
 - The smoke test presses the real buttons. **Do not send test 7 (versionCode 1007) until that has passed.**
+- Smoke run `52392763918`: Reset Memory passed on Android 13, 14 and 15 through the real buttons (facts, habits file, export and safety copy present before; fact and export confirmed gone after; name kept; app restarted by itself). The update and damaged-memory job passed too. The brain and mend jobs were still running when test 7 was sent.
+- Test 7 (versionCode 1007), app code from `3ff7c97`, same certificate and permissions, unrestricted, sent to Patrick in the chat. SHA-256 `54179f3c24f9ac1788a1d9a097c6573ff635198d342229868e6d995dc2043dac`. **Next APK: trialVersion 1008 or higher.**
+- Waiting on Patrick: 30 minute heat check, movement, memories kept after the update.
