@@ -42,7 +42,8 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 ## Test results
 - Local `brain/` tests: 700 pass.
 - GitHub build + all unit tests: green at `96ace4c`.
-- Emulator (update over `main`, fold sizes, first run): first run in progress.
+- Emulator (x86_64 test copy, `ceac760`): installs over `main`, taught memory survives, old default name becomes Tolliver, same process survives fold/unfold sizes, no crashes. Failed: brain file rejected after reopening mid-download (fixed next commit, awaiting re-run).
+- Emulators running the normal arm64 build crash in translated code, old and new versions alike; use the x86_64 test copy.
 
 ## Exact next step
 1. Check both GitHub runs for the newest commit on this branch and fix anything red.

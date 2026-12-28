@@ -42,6 +42,10 @@ class ModelDownloadActivity : AppCompatActivity() {
         const val MODEL_DOWNLOAD_URL =
             "https://github.com/Patevan9/Tolliver/releases/download/model-v1/$MODEL_FILENAME"
         private const val PREF_DOWNLOAD_ID = "model_download_id"
+        private const val RESUME_STALL_MS = 45_000L
+
+        // One copy into filesDir at a time, even across a closed and reopened screen.
+        private val copyLock = Any()
         // Minimum byte size for a valid Q4_K_M download — anything below this is
         // truncated. Qwen migration Step 3: the real release asset is
         // 1,117,320,736 bytes (independently verified). Was 500_000_000L, sized
@@ -215,6 +219,10 @@ class ModelDownloadActivity : AppCompatActivity() {
             return
         }
 
+        // Must come before looking for a finished file: DownloadManager reserves the full
+        // size up front, so a half-downloaded brain already has its final length.
+        if (resumeUnfinishedDownload()) return
+
         val externalDest = File(getExternalFilesDir(null) ?: filesDir, MODEL_FILENAME)
         if (externalDest.exists() && externalDest.length() >= MIN_MODEL_BYTES) {
             // Downloaded in an earlier session but never copied into filesDir
@@ -334,6 +342,55 @@ class ModelDownloadActivity : AppCompatActivity() {
         pollProgress()
     }
 
+    // The app was closed and reopened mid-download. Android kept downloading, so carry on
+    // from there. A saved id can also point at a dead entry that claims to be active
+    // forever, so if no new bytes arrive for a while this starts over from scratch.
+    // Returns false when nothing is unfinished and a file on disk can be trusted to the
+    // hash check.
+    private fun resumeUnfinishedDownload(): Boolean {
+        val savedId = getSharedPreferences("scout_prefs", MODE_PRIVATE).getLong(PREF_DOWNLOAD_ID, -1L)
+        if (savedId == -1L) return false
+        val status = downloadStatusAndBytes(savedId)?.first ?: return false
+        if (status == DownloadManager.STATUS_SUCCESSFUL) return false
+        if (status == DownloadManager.STATUS_FAILED) {
+            startDownload()
+            return true
+        }
+        android.util.Log.i("ScoutBrain", "Resuming unfinished download id=$savedId")
+        didDownload = true
+        downloadId = savedId
+        pollProgress()
+        watchResumedDownload(savedId, downloadStatusAndBytes(savedId)?.second ?: 0L)
+        return true
+    }
+
+    private fun watchResumedDownload(id: Long, bytesBefore: Long) {
+        handler.postDelayed({
+            if (downloadDone || downloadId != id) return@postDelayed
+            val now = downloadStatusAndBytes(id)
+            // Paused means Android is waiting for a connection; restarting would only
+            // throw away what has already arrived.
+            val stalled = now == null ||
+                (now.first != DownloadManager.STATUS_PAUSED && now.second <= bytesBefore)
+            if (stalled) {
+                android.util.Log.w("ScoutBrain", "Resumed download id=$id is not moving; starting over")
+                handler.removeCallbacks(pollRunnable)
+                startDownload()
+            } else {
+                watchResumedDownload(id, now!!.second)
+            }
+        }, RESUME_STALL_MS)
+    }
+
+    private fun downloadStatusAndBytes(id: Long): Pair<Int, Long>? {
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        return dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+            if (!c.moveToFirst()) null
+            else c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to
+                c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+        }
+    }
+
     // Undoes enterLoadingPhase()'s styling when a retry goes back to downloading.
     private fun showDownloadingStyle() {
         if (progressBar.visibility == View.VISIBLE) return
@@ -342,6 +399,8 @@ class ModelDownloadActivity : AppCompatActivity() {
         percentText.visibility = View.VISIBLE
         tipContainer.visibility = View.GONE
     }
+
+    private val pollRunnable = Runnable { pollProgress() }
 
     private fun pollProgress() {
         if (downloadDone) return
@@ -399,7 +458,7 @@ class ModelDownloadActivity : AppCompatActivity() {
                 android.util.Log.w("ScoutBrain", "pollProgress: DownloadManager has no row for id=$downloadId")
             }
         }
-        handler.postDelayed({ pollProgress() }, 800L)
+        handler.postDelayed(pollRunnable, 800L)
     }
 
     private fun onDownloadComplete() {
@@ -422,17 +481,23 @@ class ModelDownloadActivity : AppCompatActivity() {
     private fun copyIntoFilesDirThenLoad(src: File, dest: File) {
         Thread {
             try {
-                if (src.absolutePath != dest.absolutePath) {
-                    src.inputStream().use { input ->
-                        dest.outputStream().use { output -> input.copyTo(output) }
+                // Copied under a temporary name and renamed when whole, so an interrupted
+                // copy is never mistaken for a finished one.
+                if (src.absolutePath != dest.absolutePath) synchronized(copyLock) {
+                    if (!dest.exists() || dest.length() < MIN_MODEL_BYTES) {
+                        val part = File(dest.path + ".part")
+                        src.inputStream().use { input ->
+                            part.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        if (!part.renameTo(dest)) throw java.io.IOException("rename failed")
                     }
                 }
                 android.util.Log.i("ScoutBrain", "Model copy complete (${dest.length() / 1_048_576}MB)")
             } catch (e: Exception) {
                 android.util.Log.e("ScoutBrain", "Model copy failed", e)
-                dest.delete()
+                File(dest.path + ".part").delete()
             }
-            runOnUiThread { enterLoadingPhase() }
+            runOnUiThread { if (!isDestroyed) enterLoadingPhase() }
         }.start()
     }
 

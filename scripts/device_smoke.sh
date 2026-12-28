@@ -52,6 +52,9 @@ adb shell wm size reset; sleep 4
 check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 
 if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
+  # Closed and reopened mid-download: must carry on, not reject a partial file.
+  adb shell am force-stop $PKG; sleep 2
+  adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5
   # The real first run: download the 1.1 GB brain, verify it, load it, see the face.
   for i in $(seq 1 60); do
     sleep 15
@@ -62,7 +65,8 @@ if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* scout_llama:* ScoutLlama:* | tail -40 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   sleep 15; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
-  check "app is running with the face up" alive
+  check "brain file accepted" "! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
+  check "face screen is in front" "adb shell dumpsys activity activities | grep topResumedActivity | grep -q '\.MainActivity'"
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"; head -90 "$OUT/crash.txt" | sed 's/^/NEW| /'
