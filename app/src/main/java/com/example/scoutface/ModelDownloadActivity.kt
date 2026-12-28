@@ -180,7 +180,12 @@ class ModelDownloadActivity : AppCompatActivity() {
         override fun onReceive(context: Context, intent: Intent) {
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
             if (id != downloadId) return
-            handler.post { onDownloadComplete() }
+            // Android sends this for failed downloads too, and a failed one can still have
+            // its full reserved size on disk. Only the recorded status can be trusted;
+            // pollProgress() reports a failure.
+            val status = downloadStatusAndBytes(id)?.first
+            android.util.Log.i("ScoutBrain", "Download $id ended with status=$status")
+            if (status == DownloadManager.STATUS_SUCCESSFUL) handler.post { onDownloadComplete() }
         }
     }
 
@@ -510,7 +515,9 @@ class ModelDownloadActivity : AppCompatActivity() {
     private fun verifyModelHash(file: File, onResult: (Boolean) -> Unit) {
         Thread {
             val matches = try {
-                sha256Hex(file).equals(MODEL_SHA256, ignoreCase = true)
+                val actual = sha256Hex(file)
+                android.util.Log.i("ScoutBrain", "Model hash ${actual.take(12)}, ${file.length()} bytes")
+                actual.equals(MODEL_SHA256, ignoreCase = true)
             } catch (e: Exception) {
                 android.util.Log.e("ScoutBrain", "SHA-256 verification could not read model file", e)
                 false

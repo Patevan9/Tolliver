@@ -101,7 +101,13 @@ if [ "$PART" = brain ]; then
     adb shell am force-stop $PKG; sleep 2
     adb shell am start -W -n $PKG/.MainActivity >/dev/null
   fi
-  for i in $(seq 1 120); do
+  # Lose the internet part-way, as home Wi-Fi does.
+  if [ "${BASELINE:-0}" = 0 ]; then
+    sleep 12; adb shell cmd connectivity airplane-mode enable; sleep 25
+    adb shell cmd connectivity airplane-mode disable
+    say "INFO internet was cut for 25 seconds"
+  fi
+  for i in $(seq 1 200); do
     sleep 4; [ $((i % 8)) = 0 ] && host
     [ "$(adb get-state 2>/dev/null)" = device ] || { say "INFO emulator stopped responding"; break; }
     front | grep -qE "\.MainActivity|permissioncontroller|settings" && break
@@ -111,6 +117,7 @@ if [ "$PART" = brain ]; then
     died
   fi
   say "INFO screen in front: $(front)"
+  grep -hE " ScoutBrain" "$OUT/live.log" | tail -14 | cut -c1-200 | sed 's/^/KEY| /'
   adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
   check "emulator still alive" online
   shot 3a_face_first
