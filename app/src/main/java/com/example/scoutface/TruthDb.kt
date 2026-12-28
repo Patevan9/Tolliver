@@ -4,7 +4,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class TruthDb(context: Context) : SQLiteOpenHelper(context, "scout_truth.db", null, 1) {
+class TruthDb private constructor(context: Context, private val guard: MemoryGuard) :
+    SQLiteOpenHelper(context, "scout_truth.db", null, 1, guard) {
+
+    constructor(context: Context) : this(context, MemoryGuard(context, "scout_truth.db"))
+
+    /** Background thread only: keeps the safety copy current. */
+    fun refreshCopy() = guard.refreshIfDue { writableDatabase }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -135,6 +141,7 @@ class TruthDb(context: Context) : SQLiteOpenHelper(context, "scout_truth.db", nu
             "DELETE FROM entity_memory WHERE entity=? AND fact_key=?;",
             arrayOf(entity.lowercase(), factKey.lowercase())
         )
+        guard.discardCopy()
     }
 
     fun deleteFactsWithKeyLike(entity: String, pattern: String) {
@@ -142,6 +149,7 @@ class TruthDb(context: Context) : SQLiteOpenHelper(context, "scout_truth.db", nu
             "DELETE FROM entity_memory WHERE entity=? AND fact_key LIKE ?;",
             arrayOf(entity.lowercase(), pattern)
         )
+        guard.discardCopy()
     }
 
     fun getFactsUpdatedToday(entity: String): List<Pair<String, String>> {

@@ -7,8 +7,13 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class PeopleDb(context: Context) :
-    SQLiteOpenHelper(context, "scout_people.db", null, 4) {
+class PeopleDb private constructor(context: Context, private val guard: MemoryGuard) :
+    SQLiteOpenHelper(context, "scout_people.db", null, 4, guard) {
+
+    constructor(context: Context) : this(context, MemoryGuard(context, "scout_people.db"))
+
+    /** Background thread only: keeps the safety copy current. */
+    fun refreshCopy() = guard.refreshIfDue { writableDatabase }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -214,6 +219,21 @@ class PeopleDb(context: Context) :
             }
         } catch (_: Exception) {
         }
+        guard.discardCopy()
+    }
+
+    /** Erases every saved face. Both tables: recognition reads person_embeddings too. */
+    fun forgetEveryone() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("DELETE FROM people;")
+            db.execSQL("DELETE FROM person_embeddings;")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        guard.discardCopy()
     }
 
     fun findBestMatch(embedding: FloatArray, threshold: Float = 0.65f): String? {

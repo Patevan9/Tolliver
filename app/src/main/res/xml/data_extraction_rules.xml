@@ -19,17 +19,14 @@
     re-confirming it.
 -->
 <data-extraction-rules>
+    <!-- Whole folders, so a new kind of memory file is private from the day it is
+         added. Named files alone once missed his habits (which hold names), saved
+         memory exports and awareness history. The weather cache holds a location. -->
     <cloud-backup>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
         <exclude domain="sharedpref" path="scout_prefs.xml"/>
-        <exclude domain="database" path="scout_truth.db"/>
-        <exclude domain="database" path="scout_people.db"/>
-        <exclude domain="database" path="scout_convo.db"/>
-        <exclude domain="database" path="scout_journal.db"/>
-        <exclude domain="database" path="scout_diagnostic.db"/>
-        <exclude domain="file" path="qwen2.5-1.5b-instruct-q4_k_m.gguf"/>
-        <exclude domain="file" path="tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"/>
-        <exclude domain="file" path="scout_crash.txt"/>
-        <exclude domain="file" path="diag/diag_report.txt"/>
+        <exclude domain="sharedpref" path="scout_weather_cache.xml"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="scout_prefs.xml"/>

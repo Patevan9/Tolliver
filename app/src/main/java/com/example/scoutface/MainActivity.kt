@@ -2164,6 +2164,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         cleanupUnverifiedPrimaryUserHabitNames()
 
+        // After the busy first seconds, then hourly: he may stay open for days.
+        handler.postDelayed(memoryCopyRunnable, 10_000L)
+
+    }
+
+    private val memoryCopyRunnable: Runnable = object : Runnable {
+        override fun run() {
+            Thread {
+                try {
+                    if (!isDestroyed) truthDb.refreshCopy()
+                    if (!isDestroyed) peopleDb.refreshCopy()
+                } catch (e: Exception) {
+                    Log.w("MemoryGuard", "Safety copy skipped", e)
+                }
+            }.start()
+            handler.postDelayed(this, 60L * 60L * 1000L)
+        }
     }
 
     private fun setupTts() {

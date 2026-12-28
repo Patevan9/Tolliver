@@ -984,7 +984,7 @@ class SettingsActivity : AppCompatActivity() {
             .setPositiveButton("Reset") { _, _ ->
                 try {
                     val db = PeopleDb(this)
-                    db.writableDatabase.execSQL("DELETE FROM people")
+                    db.forgetEveryone()
                     db.close()
                     toast("Memory layers reset.")
                 } catch (e: Exception) {

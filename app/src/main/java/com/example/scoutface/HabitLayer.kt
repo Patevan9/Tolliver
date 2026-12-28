@@ -3,6 +3,7 @@ package com.example.scoutface
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.AtomicFile
 import android.util.Log
 import org.json.JSONObject
 import java.io.File
@@ -342,16 +343,26 @@ class HabitLayer(private val context: Context) {
                 put("persons", personsJson)
             }
 
-            file.writeText(root.toString())
+            // Written beside the old file and swapped in, so a crash or dead battery
+            // half-way through can never leave him with no habits at all.
+            val atomic = AtomicFile(file)
+            val out = atomic.startWrite()
+            try {
+                out.write(root.toString().toByteArray())
+                atomic.finishWrite(out)
+            } catch (e: Exception) {
+                atomic.failWrite(out)
+                throw e
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save habit data", e)
         }
     }
 
     private fun load() {
-        if (!file.exists()) return
+        if (!file.exists() && !File(file.path + ".bak").exists()) return
         try {
-            val root = JSONObject(file.readText())
+            val root = JSONObject(String(AtomicFile(file).readFully()))
 
             val topicsJson = root.optJSONObject("topics") ?: JSONObject()
             val topicKeys = topicsJson.keys()

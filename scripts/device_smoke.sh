@@ -94,7 +94,17 @@ PID=$(adb shell pidof $PKG | tr -d '\r')
 adb shell wm size 2184x1968; sleep 5; shot 2_unfolded
 adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
+check "a safety copy of his memories was made" "adb shell run-as $PKG ls no_backup/memory_copy | grep -q scout_truth.db"
 check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
+
+# Damage the memory file. Android alone would delete it and start empty.
+adb shell am force-stop $PKG
+adb shell "run-as $PKG sh -c 'rm -f databases/scout_truth.db-*; dd if=/dev/urandom of=databases/scout_truth.db bs=1024 count=16'" >/dev/null 2>&1
+check "memory file is really damaged" "! db 'SELECT value FROM entity_memory;' | grep -q teal"
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 15
+db "SELECT entity,fact_key,value,source FROM entity_memory;" | tee "$OUT/db_restored.txt"
+check "damaged memories were restored" "grep -q 'test_friend|favorite_color|teal' '$OUT/db_restored.txt'"
+check "app is running after the restore" alive
 
 fi
 
