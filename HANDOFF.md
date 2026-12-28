@@ -42,7 +42,8 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - December 28, 2026: Patrick says the Fold 7 copy came from a downloaded APK. Where from is not confirmed. GitHub builds each use a throwaway key (two runs showed different certificates), so if it was one of those, no later build can update it.
 - **Owner requirement (December 28, 2026):** Patrick cannot use the PC much. Delivery must be: tap a link on the phone, install, test. Do not hand back Android Studio steps.
 - So the build has a `trial` type: app name "Tolliver New", ID `com.example.scoutface.trial`. It installs beside the current app, which stays untouched. It starts with no memories.
-- Its lasting key must come from GitHub secrets (`TRIAL_KEYSTORE`, `TRIAL_KEYSTORE_PASSWORD` at build time), never from this public repo. Saving the key and publishing a public download both wait for Patrick's yes.
+- Its lasting key is in the private Tolliver-Cleanup repo, branch `claude/youthful-ride-y8pb92`, folder `trial-signing` (Patrick approved, December 28, 2026). Never copy it here and never regenerate it. Certificate SHA-256 starts `1A:9A:33:BD`.
+- To publish (approved): change `release/trial.txt` and push. `trial-release.yml` makes a hidden draft with an unsigned APK. Download it, zipalign and sign with `apksigner` using that key, check the certificate, upload the signed APK, delete the unsigned one, then publish as a prerelease.
 - "Export brain" shares facts and names as a file. It does not include face data, and there is no import yet.
 
 ## Test results

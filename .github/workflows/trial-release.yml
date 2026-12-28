@@ -1,0 +1,38 @@
+name: Trial Release Draft
+
+# Builds "Tolliver New" into a hidden draft release, unsigned. It is signed outside this
+# public repository (the key is never stored here) and only then published.
+# Runs only when release/trial.txt changes.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['release/trial.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Test and build
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleTrial -PtrialVersion=$((1000 + ${{ github.run_number }}))
+      - name: Create the hidden draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/trial/*.apk tolliver-new-unsigned.apk
+          sha256sum tolliver-new-unsigned.apk
+          gh release create "tolliver-new-${{ github.run_number }}" tolliver-new-unsigned.apk \
+            --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Tolliver New - test version ${{ github.run_number }}" --notes-file release/trial.txt
