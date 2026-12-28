@@ -123,7 +123,7 @@ for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
 PY
 )
     [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
-    adb shell input swipe 900 800 900 300 300; sleep 2
+    adb shell input swipe 600 560 600 260 400; sleep 2  # inside a 1280x640 screen
   done
   say "INFO button not found: $1; in front: $(front); $(tr '\n' ' ' < "$OUT/dump.txt" | cut -c1-150)"
   grep -oE ' text="[^"]+"' "$OUT/ui.xml" | head -30 | sed 's/^/TXT| /'
