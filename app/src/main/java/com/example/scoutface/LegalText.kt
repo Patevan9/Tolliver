@@ -48,7 +48,8 @@ object LegalText {
         "instructions. Recent messages can contain names or personal details you or " +
         "Tolliver just said. His saved memories, habits, camera pictures and face data are " +
         "not sent. With a free Gemini key, Google may use what is sent to improve its " +
-        "products, and people may review it. Google's own terms apply, and any charges are " +
+        "products, and people may review it. You must be 18 or older to use a Gemini key. " +
+        "Google's own terms apply, and any charges are " +
         "between you and Google.\n" +
         "Weather: your approximate location is sent to the U.S. National Weather Service.\n\n" +
 

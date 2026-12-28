@@ -30,7 +30,8 @@ object OnlineConsent {
                 "What is never sent:\n" +
                 "  · His saved memories, camera pictures or face data\n\n" +
                 "With a free Gemini key, Google may use what is sent to improve its products, and " +
-                "people may review it. Google may charge you if you use a paid key.\n\n" +
+                "people may review it. Google may charge you if you use a paid key. Google requires you " +
+                "to be 18 or older to use a Gemini key.\n\n" +
                 "You can turn this off at any time."
             )
             .setPositiveButton("I agree") { _, _ ->

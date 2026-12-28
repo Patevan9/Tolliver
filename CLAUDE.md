@@ -58,6 +58,7 @@ Android Studio only — Build → Clean Project, then Build → Assemble Project
 - `Scout_Launch_Checklist.md` — what's done and what's next for Play Store launch
 - `Scout_Quick_Start.md` — quick reference
 - `HANDOFF.md` — latest checkpoint and next step
+- `Play_Store_Beta.md` — closed beta steps, listing text, privacy answers
 - `Licensing_Plan.md`, `Cloud_AI_Plan.md` — approved future plans, not built; do not implement until Patrick says so
 
 The first four carry a header (`Last updated` / `Based on commit` / `Status`) — check it before trusting the content as current. `Scout_Master_Summary.md` is an append-only changelog (never delete history); the other three are live documents that get edited in place as things change or ship.

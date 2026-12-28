@@ -1,4 +1,4 @@
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 Based on branch: `claude/youthful-ride-y8pb92` (Finish Mode, not merged to `main`)
 Status: Current Priorities, In Progress and Next Recommended Tasks updated December 27,
 2026. Current Blockers and the rest of Parked Ideas were not re-checked in this pass.
@@ -12,16 +12,16 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## Current Priorities
 
-1. **First real use on the Galaxy Fold 7.** The Finish Mode branch needs a hands-on session: eye contact, who-is-talking, voice, face recognition, folding, speed and battery. None of that can be proven on an emulator.
-2. **Settle signing before installing.** An update keeps memories only if it is signed with the same key as the app already on the phone. See `HANDOFF.md`.
+1. **Closed beta on Google Play.** Confirm the package ID, test 8 on the Fold, settle the face model license, publish the privacy page, upload. See `Play_Store_Beta.md`.
+2. **Stability on real phones:** heat, battery, voice, face recognition.
 
 ---
 
 ## Current Blockers
 
 - **Play Asset Delivery (PAD) wiring** — `ModelDownloadActivity` currently delivers the ~669MB TinyLlama model via Android's `DownloadManager` from a GitHub Release asset URL, which works end-to-end (this replaced an earlier unfilled-placeholder state). Wiring Play Asset Delivery as an alternative/replacement delivery mechanism for a real Play Store release is still unstarted — not urgent since the current mechanism is functional, but worth deciding on before a real store submission.
-- **Play Store listing** — description, screenshots, content rating, and the privacy-policy link for the store listing itself are not yet prepared (separate from the in-app privacy policy dialog, which is done).
-- **Open Source Credits screen** — `THIRD_PARTY_NOTICES.md` exists in the repo (MobileFaceNet's MIT license documented) but there's no in-app screen surfacing it yet; needed before a store launch.
+- **Play Store listing**: text and answers drafted in `Play_Store_Beta.md`. Screenshots, icon and banner still needed.
+- **Face recognition model license**: the source of `MobileFaceNet.tflite` is not recorded, and InsightFace models are non-commercial. See `Play_Store_Beta.md`.
 
 ---
 

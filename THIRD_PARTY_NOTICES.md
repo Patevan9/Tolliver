@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Open source libraries and models bundled with Scout.
+Open source libraries and models bundled with Tolliver.
 Also surfaced in-app under Settings → Extras & Support → Licenses.
 
 ---
@@ -9,19 +9,21 @@ Also surfaced in-app under Settings → Extras & Support → Licenses.
 - Source: https://github.com/ggerganov/llama.cpp
 - License: MIT License
 - Copyright (c) 2023 Georgi Gerganov
-- Used for: on-device inference of TinyLlama via the native LlamaEngine JNI bridge.
+- Used for: on-device inference of the offline brain via the native LlamaEngine JNI bridge.
 - Bundled as: libllama.so, libggml.so, libggml-base.so, libggml-cpu-android_armv8.2_2.so, libllama-common.so
 
-## TinyLlama 1.1B Chat v1.0 (GGUF)
-- Source: https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0
+## Qwen2.5 1.5B Instruct (GGUF)
+- Source: https://github.com/QwenLM/Qwen2.5
 - License: Apache 2.0
-- Used for: Scout's offline brain. Answers questions and holds conversations without internet.
-- Delivered separately via download on first run (not bundled in APK).
+- Copyright (c) Alibaba Cloud, Qwen Team
+- Used for: Tolliver's offline brain. Delivered by download on first run (not bundled).
 
 ## ArcFace MobileFaceNet (InsightFace)
 - File: app/src/main/assets/MobileFaceNet.tflite
 - Source: https://github.com/deepinsight/insightface
-- License: MIT License
+- License: **UNCONFIRMED.** The InsightFace code is MIT, but its published trained models are for
+  non-commercial research only. Where this exact file came from is not recorded. Must be settled
+  before Tolliver is sold (see `Play_Store_Beta.md`).
 - Used for: on-device face recognition — produces 512-dimensional embeddings for identifying family members.
 
 ## TensorFlow Lite
@@ -33,7 +35,7 @@ Also surfaced in-app under Settings → Extras & Support → Licenses.
 ## ML Kit — Face Detection & Image Labeling
 - Source: https://developers.google.com/ml-kit
 - License: Google APIs Terms of Service
-- Used for: detecting face bounding boxes (for embedding) and labeling objects Scout can see.
+- Used for: detecting face bounding boxes (for embedding) and labeling objects Tolliver can see.
 
 ## CameraX
 - Source: https://developer.android.com/jetpack/camerax

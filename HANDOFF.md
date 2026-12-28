@@ -1,7 +1,7 @@
 # Tolliver: Finish Mode Handoff
 
 **Branch:** `claude/youthful-ride-y8pb92` (not merged to `main`; merging needs Patrick's approval)
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 Read this first when resuming. It is updated at every checkpoint.
 
@@ -55,16 +55,19 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - GitHub secrets cannot be written from the cloud session (proxy refuses). Asked Patrick about keeping the trial key in the private Tolliver-Cleanup repo; no answer yet. Patrick has approved putting the trial APK on the public releases page.
 - Emulators running the normal arm64 build crash in translated code, old and new versions alike; use the x86_64 test copy.
 
-## Exact next step
-1. Check both GitHub runs for the newest commit on this branch and fix anything red.
-2. Settle signing (see above) and give Patrick the APK and install steps.
+## Exact next step (closed beta)
+Details, answers and drafts: `Play_Store_Beta.md`.
+1. Patrick confirms the package ID shown in Play Console. Expected `com.lippyrobotics.tolliver`. No upload before that.
+2. Patrick tries test 8 on the Fold: welcome pages, Settings screens, movement, camera, memories kept.
+3. Settle the face recognition model license.
+4. Patrick puts `privacy.html` on the website, then uploads the bundle. Screenshots, icon and banner still to make.
 
 ## Not verified without a real phone
 Camera eye tracking, who-is-talking accuracy, microphone and voice, face recognition, speed and battery on the Fold 7, and real folding.
 
 ## Open questions
 - None traced to code right now. The "pick up my son from school" loop is fixed (it was mistaken for teaching).
-- Play Store only (not needed now): `com.example.*` IDs are rejected and target SDK 34 is too old.
+- Face recognition model license (see `Play_Store_Beta.md`).
 
 ## Tolliver New releases
 - Test version 1 (`tolliver-new-1`, December 28, 2026): published. Patrick installed it on a phone and said "It's good", and asked for the whole face to turn like the example video.
@@ -140,3 +143,11 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Smoke run `52392763918`: Reset Memory passed on Android 13, 14 and 15 through the real buttons (facts, habits file, export and safety copy present before; fact and export confirmed gone after; name kept; app restarted by itself). The update and damaged-memory job passed too. The brain and mend jobs were still running when test 7 was sent.
 - Test 7 (versionCode 1007), app code from `3ff7c97`, same certificate and permissions, unrestricted, sent to Patrick in the chat. SHA-256 `54179f3c24f9ac1788a1d9a097c6573ff635198d342229868e6d995dc2043dac`. **Next APK: trialVersion 1008 or higher.**
 - Waiting on Patrick: 30 minute heat check, movement, memories kept after the update.
+
+## Test 8 and the first Play bundle (versionCode 1008, December 28, 2026)
+- Privacy: online features stay off until the person reads what is sent and agrees (`OnlineConsent`), including people who had them on. Habits and names of people nearby no longer go to cloud AI. No face data is saved for strangers, and older saved copies are removed (`PeopleDb.onOpen`). One policy text (`LegalText`); `privacy.html` must match it.
+- Android 16: targets API 36. `TolliverApp` keeps ordinary screens clear of the clock and camera hole. CameraX 1.4.2 (1.3.1 broke the 16 KB rule).
+- Removed: battery-exemption prompt, storage permission, two library foreground-service permissions.
+- Added: Report a Reply. Beta wording replaces trial pricing in the welcome pages; the pricing plan is unchanged in `Licensing_Plan.md`.
+- `play` build type: permanent ID, own upload key (private Tolliver-Cleanup, `play-signing`), no developer screens or donation links.
+- 804 unit tests pass. `scripts/check_play_bundle.sh` says READY.
