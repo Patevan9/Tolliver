@@ -39,6 +39,10 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - Package: `com.example.scoutface`. An update only installs if it is signed with the same key as the app already on the phone.
 - Building this branch in the same Android Studio that built the installed app uses the same key and keeps memories.
 
+- December 28, 2026: Patrick says the Fold 7 copy came from a downloaded APK. Where from is not confirmed. GitHub builds each use a throwaway key (two runs showed different certificates), so if it was one of those, no later build can update it.
+- Proposed, waiting for Patrick's choice: a side-by-side copy with its own app ID, so the current app and its memories stay untouched. It needs a lasting signing key that is never committed to this public repo.
+- "Export brain" shares facts and names as a file. It does not include face data, and there is no import yet.
+
 ## Test results
 - Local `brain/` tests: 700 pass.
 - GitHub build + all unit tests: green at `96ace4c`.
