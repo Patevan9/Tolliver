@@ -156,3 +156,5 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - `PeopleDb` version 5 clears old face data and keeps names. Everyone is introduced once more.
 - App grows about 60 MB. The model opens in the background and slower phones check faces less often. Speed and heat on the Fold are not measured; the log line is "Face model ready".
 - 808 unit tests pass. Play bundle check: READY.
+- Emulator (`9ef89f7`): update passes, with a real old face list: name kept, old face data cleared, face model runs. Reset passed on Android 13 to 16 (`ee5726f`). One face took 1.3 to 2.2 s on the emulator, which is far slower than a phone; check the "Face model ready" line on the Fold.
+- Test 9 sent to Patrick. Test 8 and the 1008 bundle are superseded.
