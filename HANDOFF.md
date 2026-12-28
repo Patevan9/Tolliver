@@ -82,3 +82,11 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 - `MainActivity` now tells the face when a voice starts (`setHearing`) and whether a face is in view (`setPersonPresent`).
 - GitHub storage: test artifacts are kept 3 days instead of 14. About 800 MB of older ones expire on their own.
 - Delivery plan: build and sign in the cloud session and send the APK to Patrick directly in the chat. This needs `dl.google.com` allowed in the environment. No GitHub release is involved.
+
+## Checkpoint: Tolliver New test 3 (December 28, 2026)
+- Built from `3d08517` in the cloud session, signed, and sent to Patrick in the chat. No GitHub release used. There is no public test 2.
+- versionCode 1003, SHA-256 `7d917a910906b6f2f57850b5a1e79257d3c30e7d83855252d6b0baa98b8d0e94`, 61,065,643 bytes. Same package, signing certificate and permissions as test 1, so it installs as an update.
+- 783 unit tests pass (0 skipped). GitHub's own build and the update test pass. The three long emulator jobs failed: the emulator itself died, and one picture check hit blinks and a system prompt. No app crash was logged. Behavior over long use is only testable on the phone.
+- Building here: work in a separate clone, delete `gradle/gradle-daemon-jvm.properties` there, and swap `mavenCentral()` for Google's mirror `https://maven-central.storage-download.googleapis.com/maven2` (the usual hosts return 429). `ANDROID_HOME=/opt/android-sdk`, `./gradlew testDebugUnitTest assembleTrial -PtrialVersion=N`. Never commit those two edits.
+- **Next APK must use trialVersion 1004 or higher.** The GitHub trial workflow numbers itself from its own run count, so check it would be higher before ever using it again.
+- Next: Patrick's phone feedback on test 3 (movement amount, long use, heat and battery).

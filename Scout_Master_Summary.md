@@ -1474,3 +1474,11 @@ Open-Meteo was replaced with NWS (api.weather.gov). Completely free for commerci
 ---
 
 Copyright © 2026 Patrick Evan Lippy. All rights reserved.
+
+
+---
+
+## December 28, 2026: body language and Tolliver New test 3
+- Added `ScoutBodyLanguage`: small, irregular nods, leans, phrase accents, glances and idle looks, coordinated with the eyes, brows, lids and mouth. Listening and thinking looks now ease in and out.
+- Nine-direction head turn and brain-file self-repair reach the phone for the first time in this build.
+- Test 3 (versionCode 1003) was built and signed in the cloud session and sent directly to Patrick. Not merged to `main`. Details in `HANDOFF.md`.
