@@ -68,7 +68,9 @@ This replaces the earlier plan, where only advanced features locked and he kept 
 **Accessible memory export and restore.** Neither is there today: export is voice only ("export brain"), and an exported file cannot be loaded back in.
 - Clear, large buttons that work by touch as well as by voice, and stay reachable while he is paused.
 - Restore shows what is in the file and asks before changing anything. A bad or interrupted file must leave current memories untouched.
-- **Face recognition data is sensitive.** Leave it out unless the person chooses to include it, and then only in a file protected by a password they set. Say plainly what the file holds. API keys are never exported.
+- **Face recognition data is sensitive (approved by Patrick: optional, encrypted, password protected).** Leave it out unless the person chooses to include it, and then only in a file protected by a password they set. Say plainly what the file holds. API keys are never exported.
+- Say clearly before saving that a forgotten password cannot be recovered.
+- Today's export holds facts and people's names in a plain, unencrypted file. It does not hold face recognition data, only names, dates and counts. The new version should offer password protection for the whole file.
 
 ## Facts to respect
 - **Uninstalling erases his memories.** They are deliberately kept out of cloud backup, for privacy. "Everything I've learned about you will be here when you return" is true only while the app stays installed, so the ended-trial screen says so plainly and offers export.

@@ -119,3 +119,5 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Test 5 built from `403a0b7`, signed with the same certificate, unrestricted, sent to Patrick in the chat. SHA-256 `b5b6b12779cee6339afac6df96639795e2e4c8abc219ee02b7bf9399734d530d`. 792 unit tests pass. **Next APK: trialVersion 1006 or higher.**
 - Patrick asked about an approval "sandbox" for Tolliver's own suggestions. It is designed (Master Summary section 16, Scout Behavior Learning, after launch) but not built. Not started; Patrick has not asked for it to be built.
 - Privacy point to review: `HabitLayer.getSummaryForGemini` puts habit topics and the first names of people often present into the cloud AI prompt when a user turns cloud AI on. The in-app privacy policy only mentions voice queries.
+- Cloud AI decisions and the privacy concerns are in `Cloud_AI_Plan.md`. Approved, not to be built yet. Section 16 suggestions are retained for after launch.
+- Focus order from Patrick: stability, natural facial movement, responsiveness, battery, memory protection.
