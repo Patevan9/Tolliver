@@ -2,8 +2,10 @@
 
 Last updated: December 28, 2026. Nothing here has been uploaded or published. Publishing needs Patrick's approval.
 
-## Confirm first (cannot be changed after the first upload)
-The bundle uses the ID **`com.lippyrobotics.tolliver`**, matching the published apps `com.lippyrobotics.rollabop` and `com.lippyrobotics.recipearl`. No public Tolliver page exists, so a draft can only be seen in Play Console. **Patrick must confirm what the Console shows.** If it already has another ID, change the one line in `app/build.gradle.kts` and `scripts/check_play_bundle.sh`, then rebuild.
+## Package ID: confirmed
+Play Console shows the Tolliver draft as **`com.scoutface.scout`** (Patrick's screenshot, December 28, 2026). The Play build now uses it. My earlier guess, `com.lippyrobotics.tolliver`, was wrong; bundles 1008 and 1009 carry it and must not be uploaded. People do not see this name in the app, only in the store web address.
+
+**Check before the first upload:** has any file ever been uploaded to this draft (Test and release > Latest releases and bundles)? If yes, Google expects the key that signed it, and the upload key would need a reset in Play Console. The next version number must also be higher than any already there.
 
 ## Face recognition model: replaced
 The old model's license was not safe for a paid app, so it is gone. Tolliver now uses **AuraFace v1** by fal: Apache 2.0, and its maker says it was trained on commercially and publicly available data so it can be used commercially. The maker does not publish the list of training photos, so that is their word, not something we could check. Credits rule in general: listing a file in the credits is enough for MIT and Apache licenses, never for "non-commercial" ones.
@@ -19,7 +21,7 @@ scripts/check_play_bundle.sh <bundle.aab> <bundletool.jar> 74E4A4E3A223106322A75
 Upload only when it prints READY. Choose Google-managed app signing (Play App Signing).
 
 ## Already in the Console (screenshot, December 28, 2026)
-A Tolliver draft exists, not submitted. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io. The package name was not visible.
+A Tolliver draft exists, not submitted. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io.
 
 Needs changing before review:
 - The privacy page there (December 8) says conversations never leave the phone, lists OpenAI and Claude as if available, and says suitable for all ages. Replace it with `privacy.html`.

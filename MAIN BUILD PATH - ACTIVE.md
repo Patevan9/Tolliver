@@ -12,7 +12,7 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## Current Priorities
 
-1. **Closed beta on Google Play.** Confirm the package ID, test 9 on the Fold, publish the privacy page, upload. See `Play_Store_Beta.md`.
+1. **Closed beta on Google Play.** Test 9 feedback from the Fold, publish the privacy page, upload. See `Play_Store_Beta.md`.
 2. **Stability on real phones:** heat, battery, voice, face recognition.
 
 ---

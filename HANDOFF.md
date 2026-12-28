@@ -57,7 +57,7 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 
 ## Exact next step (closed beta)
 Details, answers and drafts: `Play_Store_Beta.md`.
-1. Patrick confirms the package ID shown in Play Console. Expected `com.lippyrobotics.tolliver`. No upload before that.
+1. Package ID confirmed: `com.scoutface.scout`. Patrick checks whether the draft already holds an uploaded file (see `Play_Store_Beta.md`).
 2. Patrick tries test 9 on the Fold: welcome pages, Settings screens, movement, camera, memories kept.
 3. Patrick replaces the privacy page with `privacy.html`, then uploads the bundle. Screenshots, icon and banner still to make.
 
@@ -158,3 +158,6 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - 808 unit tests pass. Play bundle check: READY.
 - Emulator (`9ef89f7`): update passes, with a real old face list: name kept, old face data cleared, face model runs. Reset passed on Android 13 to 16 (`ee5726f`). One face took 1.3 to 2.2 s on the emulator, which is far slower than a phone; check the "Face model ready" line on the Fold.
 - Test 9 sent to Patrick. Test 8 and the 1008 bundle are superseded.
+
+## Fewer builds (owner request, December 28, 2026)
+Do not make or send another APK for each change. Collect fixes, wait for Patrick's test 9 feedback, and send test 10 only when the batch is finished and checked. The Play bundle must be rebuilt with the confirmed ID, once, right before upload.

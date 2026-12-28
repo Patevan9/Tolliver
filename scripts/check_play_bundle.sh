@@ -6,7 +6,7 @@ AAB=$1; TOOL=$2; CERT=$(echo "$3" | tr -d ':' | tr a-f A-F); BAD=0
 ok() { echo "PASS $1"; }; no() { echo "FAIL $1"; BAD=1; }
 M=$(java -jar "$TOOL" dump manifest --bundle="$AAB" 2>/dev/null)
 echo "$M" | grep -oE 'package="[^"]*"|android:version(Code|Name)="[^"]*"' | sort -u
-echo "$M" | grep -q 'package="com.lippyrobotics.tolliver"' && ok "package ID" || no "package ID"
+echo "$M" | grep -q 'package="com.scoutface.scout"' && ok "package ID" || no "package ID"
 echo "$M" | grep -q 'android:targetSdkVersion="36"' && ok "targets Android 16" || no "targets Android 16"
 echo "$M" | grep -q 'android:debuggable="true"' && no "not debuggable" || ok "not debuggable"
 echo "$M" | grep -qE 'BenchmarkActivity|ChatDiagnosticActivity' && no "developer screens absent" || ok "developer screens absent"

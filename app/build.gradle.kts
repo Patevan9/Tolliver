@@ -111,10 +111,9 @@ android {
     }
 }
 
-// Can never change once uploaded to Google Play. Follows the ID style of the developer's
-// published apps.
+// Must match the Tolliver draft in Play Console (Patrick's screenshot, December 28, 2026).
 androidComponents {
-    onVariants(selector().withBuildType("play")) { it.applicationId.set("com.lippyrobotics.tolliver") }
+    onVariants(selector().withBuildType("play")) { it.applicationId.set("com.scoutface.scout") }
 }
 
 dependencies {

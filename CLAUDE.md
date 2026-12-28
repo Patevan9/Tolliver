@@ -39,9 +39,9 @@ Android Studio only — Build → Clean Project, then Build → Assemble Project
 
 ## Architecture quick reference
 - **Face recognition**: AuraFace v1 (Apache 2.0), 512-dim, L2-normalized, levels in `ScoutFaceMatch`
-- **PeopleDb v4**: Two embedding stores — `people.embedding` (single BLOB, used by `findBestMatch`)
+- **PeopleDb v5**: Two embedding stores — `people.embedding` (single BLOB, used by `findBestMatch`)
   and `person_embeddings` table (up to 12 per name, used by `findBestMatchName`)
-- **EMBED_INTERVAL_MS = 2000**: embeddings throttled to once every 2 seconds
+- **Face check pace**: `ScoutFaceMatch.gapMs()`, every 2 seconds, up to 6 on slow phones
 - **Phrases.kt**: Anti-repeat rolling window phrase pools (in-memory). `VoiceBank.say()` is a
   separate anti-repeat system via SharedPreferences. Both coexist.
 - **ScoutBootStatus.kt**: Adaptive boot — `lastLlamaLoadMs in 1L..2000L` → BOOT_OFFLINE_FAST
