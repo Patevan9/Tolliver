@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Runs on a booted emulator (see .github/workflows/device-smoke.yml).
 # usage: device_smoke.sh <old.apk> <new.apk> <output dir>
+# PART=update  update over the old app, memories, fold sizes
+# PART=brain   first run: interrupted download, load the brain, show the face
 # Proves: the update installs over the old app, saved memories survive it, the app
 # opens without crashing, and it survives the screen changing size like a fold.
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; PKG=com.example.scoutface; FAIL=0
 mkdir -p "$OUT"
+ADB=$(command -v adb)
 [ -s "$OLD" ] && [ -s "$NEW" ] || { echo "Missing APK: nothing was tested"; exit 2; }
+PART=${PART:-update}
+# Every device call is time-limited: a dead emulator must fail the test, not hang it.
+adb()  { timeout 90 "$ADB" "$@"; }
+host() { echo "HOST| $(date -u +%T) $(free -m | awk '/Mem/{print "mem_avail="$7"MB"}') $(df -m / | awk 'NR==2{print "disk_free="$4"MB"}') emulator=$(pgrep -c qemu-system)"; }
+online() { [ "$(adb get-state 2>/dev/null)" = device ]; }
+front(){ adb shell dumpsys activity activities | grep topResumedActivity | head -1 | tr -d '\r'; }
 say()  { echo "== $*" | tee -a "$OUT/result.txt"; }
 check(){ if eval "$2"; then say "PASS $1"; else say "FAIL $1"; FAIL=1; fi; }
 db()   { adb shell "run-as $PKG sqlite3 databases/scout_truth.db \"$1\"" 2>&1 | tr -d '\r'; }
@@ -22,8 +31,12 @@ X
 }
 KEY=$(grep -oP 'PREF_ONBOARDING_DONE\s*=\s*"\K[^"]+' app/src/main/java/com/example/scoutface/OnboardingActivity.kt)
 
-adb logcat -c; adb shell settings put system accelerometer_rotation 1
+onboard_start() { onboarded "$KEY"; adb shell am start -W -n $PKG/.MainActivity >/dev/null; }
+
+adb logcat -G 16M; adb logcat -c; adb shell settings put system accelerometer_rotation 1
 say "Device: $(adb shell getprop ro.build.version.release) $(adb shell getprop ro.product.cpu.abilist)"
+host
+if [ "$PART" = update ]; then
 check "previous version installs" "adb install -g '$OLD' | grep -q Success"
 onboarded "$KEY"
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 20
@@ -51,26 +64,34 @@ adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
 check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 
-if [ "${FULL_BRAIN:-0}" = 1 ] && alive; then
+fi
+
+if [ "$PART" = brain ]; then
+  check "new version installs" "adb install -g '$NEW' | grep -q Success"
+  onboard_start; sleep 25; host
   # Closed and reopened mid-download: must carry on, not reject a partial file.
   adb shell am force-stop $PKG; sleep 2
-  adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5
-  # The real first run: download the 1.1 GB brain, verify it, load it, see the face.
-  for i in $(seq 1 60); do
-    sleep 15
-    adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -q "MainActivity\|permissioncontroller\|Settings" && break
+  adb shell am start -W -n $PKG/.MainActivity >/dev/null
+  for i in $(seq 1 50); do
+    sleep 10; [ $((i % 3)) = 0 ] && host
+    [ "$(adb get-state 2>/dev/null)" = device ] || { say "INFO emulator stopped responding"; break; }
+    front | grep -qE "\.MainActivity|permissioncontroller|settings" && break
     alive || break
   done
-  say "INFO screen in front: $(adb shell dumpsys activity activities | grep topResumedActivity | head -1 | tr -d '\r')"
-  adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* scout_llama:* ScoutLlama:* | tail -40 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
+  say "INFO screen in front: $(front)"
+  adb logcat -d -s ScoutBrain:* LlamaEngine:* ScoutLlamaController:* ScoutLlama:* | tail -40 | cut -c1-220 | sed 's/^/BRN| /' | tee "$OUT/brain.txt"
+  check "emulator still alive" online
   sleep 15; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
-  check "brain file accepted" "! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
-  check "face screen is in front" "adb shell dumpsys activity activities | grep topResumedActivity | grep -q '\.MainActivity'"
+  check "interrupted download was resumed" "adb logcat -d -s ScoutBrain:* | grep -q 'Resuming unfinished download'"
+  check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
+  check "brain loaded" "adb logcat -d -s LlamaEngine:* | grep -q 'Offline brain ready'"
+  check "face screen is in front" "front | grep -q '\.MainActivity'"
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"; head -90 "$OUT/crash.txt" | sed 's/^/NEW| /'
 adb logcat -d | grep -E "ActivityTaskManager: (START|Displayed)|ActivityManager: (Process|Killing)" | grep scoutface | head -20 | sed 's/^/ACT| /'
  adb logcat -d | grep -iE "scout|tolliver|AndroidRuntime" | tail -400 > "$OUT/app_log.txt"
-check "no crashes" "[ \$(crashes) = 0 ]"
+check "no crashes" "online && [ \$(crashes) = 0 ]"
+host
 exit $FAIL
