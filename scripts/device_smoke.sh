@@ -81,9 +81,10 @@ if [ "$PART" = brain ]; then
     alive || break
   done
   if ! online; then
+    grep -hE " ScoutBrain" "$OUT/live.log" | cut -c1-200 | sed 's/^/KEY| /'
     say "FAIL emulator died; last things the phone logged:"
     grep -E " (ScoutBrain|LlamaEngine|ScoutLlama|ScoutLlamaController|ScoutStartup|CameraX|AndroidRuntime)" "$OUT/live.log" | tail -35 | cut -c1-210 | sed 's/^/BRN| /'
-    tail -45 "$OUT/live.log" | cut -c1-210 | sed 's/^/END| /'
+    tail -20 "$OUT/live.log" | cut -c1-210 | sed 's/^/END| /'
     host; exit 1
   fi
   say "INFO screen in front: $(front)"
@@ -91,9 +92,9 @@ if [ "$PART" = brain ]; then
   check "emulator still alive" online
   for i in 1 2 3 4; do sleep 10; online || break; done; host; shot 4_face; adb shell input keyevent KEYCODE_BACK; sleep 8; shot 5_face
   adb shell wm size 2184x1968; sleep 8; shot 6_face_unfolded; adb shell wm size reset; sleep 5; shot 7_face_folded
-  check "interrupted download was resumed" "adb logcat -d -s ScoutBrain:* | grep -q 'Resuming unfinished download'"
+  check "interrupted download was resumed" "grep -q 'Resuming unfinished download' '$OUT/live.log'"
   check "brain file accepted" "online && ! adb logcat -d -s ScoutBrain:* | grep -q 'failed SHA-256'"
-  check "brain loaded" "adb logcat -d -s LlamaEngine:* | grep -q 'Offline brain ready'"
+  check "brain loaded" "grep -q 'Offline brain ready' '$OUT/live.log'"
   check "face screen is in front" "front | grep -q '\.MainActivity'"
 fi
 

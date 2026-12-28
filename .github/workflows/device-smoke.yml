@@ -21,10 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: update, part: update, camera: emulated }
-          - { name: brain, part: brain, camera: emulated }
-          # Without a camera, to tell an app fault from an emulator camera fault.
-          - { name: brain-no-camera, part: brain, camera: none }
+          - { name: update, part: update, api: 34, opts: "-gpu swiftshader_indirect -noaudio" }
+          # The emulator program itself dies in some setups once the brain is up, so
+          # the full first run is tried on several.
+          - { name: brain-android13, part: brain, api: 33, opts: "-gpu swiftshader_indirect -noaudio" }
+          - { name: brain-android14, part: brain, api: 34, opts: "-gpu swiftshader_indirect -feature -Vulkan" }
+          - { name: brain-android15, part: brain, api: 35, opts: "-gpu swiftshader_indirect -noaudio" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,13 +93,13 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           ram-size: 5120M
           disk-size: 12G
           cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front ${{ matrix.camera }} -camera-back none -no-snapshot
+          emulator-options: -no-window ${{ matrix.opts }} -no-boot-anim -camera-front emulated -camera-back none -no-snapshot
           script: ./scripts/device_smoke.sh apks/old.apk apks/new.apk smoke-out
       - name: Host health after the test
         if: always()
