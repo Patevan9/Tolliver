@@ -110,3 +110,4 @@ Patrick confirmed test 4: he now looks at them. Not ready for Play Console yet. 
 
 ## Current focus (Patrick, December 28, 2026)
 Stability, facial expressions and real-device testing. Payment and the other Play Store work wait until Patrick says so. The new welcome wording goes out with the next test APK (1005 or higher). `terms.html` here is new; the website copy has to be uploaded separately. Brain packs stay as optional one-time extras, documented in `Licensing_Plan.md`, not implemented.
+Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not to be built yet. Testing versions stay unrestricted. Memory export and restore come first when that work starts.
