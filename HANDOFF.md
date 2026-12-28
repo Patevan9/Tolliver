@@ -121,3 +121,11 @@ Licensing and brain pack decisions are approved in `Licensing_Plan.md` but not t
 - Privacy point to review: `HabitLayer.getSummaryForGemini` puts habit topics and the first names of people often present into the cloud AI prompt when a user turns cloud AI on. The in-app privacy policy only mentions voice queries.
 - Cloud AI decisions and the privacy concerns are in `Cloud_AI_Plan.md`. Approved, not to be built yet. Section 16 suggestions are retained for after launch.
 - Focus order from Patrick: stability, natural facial movement, responsiveness, battery, memory protection.
+
+## Checkpoint: memory protection (December 28, 2026)
+- `9c479d5`: `MemoryGuard` + `brain/ScoutMemoryCopy` keep a checked copy of the facts and faces databases in `no_backup/memory_copy` and restore it if the original is damaged, emptied or lost. Made 10 s after opening, then hourly if changed. Deliberate forgetting discards the copy. Android's default was to delete a damaged database and start empty.
+- Habits now save with `AtomicFile`.
+- Cloud backup excludes the whole file and database folders. Before, habits (names), memory exports, awareness history and the weather location were not excluded.
+- Settings, Reset Memory Layers now also clears `person_embeddings`; before, he could still recognise people after a reset.
+- 801 unit tests pass. The new smoke step damages the memory file on purpose; **do not send test 6 (versionCode 1006) until that step has passed.**
+- Open question for Patrick: Reset Memory Layers says it erases "learned memories", but it only erases faces. Facts, habits, conversations and journal stay. Erase them too, or change the wording?
