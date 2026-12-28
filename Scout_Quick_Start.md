@@ -221,7 +221,7 @@ Scout is a calm family companion robot running on a Samsung Galaxy phone in land
 - Package: com.example.scoutface | Language: Kotlin + C++ NDK
 - Active test device: Samsung Galaxy A32 — primary development and testing device
 - Secondary device: Samsung Galaxy Fold 7 (12GB RAM) — listed as primary, still needs dedicated stability testing
-- App: intended model is 7-day free trial, then $9.99 one-time. No automatic charges. No subscriptions. Ever. **Google Play Billing/trial-enforcement is not implemented yet — a pre-release item, not a shipped feature.** See Master Summary §4.
+- App: intended model is 7-day free trial, then $19.99 one-time for lifetime access. No automatic charges. No subscriptions. No advertisements. Free future updates to the companion app. Optional cloud AI through the user's own API key. **Google Play Billing/trial-enforcement is not implemented yet — a pre-release item, not a shipped feature.** See Master Summary §4.
 - Brains: TinyLlama 1.1B (offline, default) + user's own free Gemini key (online, opt-in, ON by default when a key is saved)
 - Website: https://patevan9.github.io/lippyrobotics.github.io | Company: Lippy Robotics
 

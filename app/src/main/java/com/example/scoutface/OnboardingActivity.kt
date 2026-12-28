@@ -30,7 +30,7 @@ class OnboardingActivity : AppCompatActivity() {
     // SettingsActivity use, "Tolliver"), and reading SharedPreferences isn't
     // safe from a property initializer this early in the Activity's
     // construction. Every other page title/body here is product branding
-    // ("Welcome to Tolliver", "Own Tolliver forever," etc.), not the
+    // ("Welcome to Tolliver", "Try Tolliver Free for 7 Days," etc.), not the
     // companion's name, so those stay as plain literals.
     private lateinit var pages: List<OnboardPage>
 
@@ -48,7 +48,13 @@ class OnboardingActivity : AppCompatActivity() {
         ),
         OnboardPage(
             title = "Try Tolliver Free for 7 Days",
-            body = "\$9.99 one time.\nNever a subscription.\nPay once. Own Tolliver forever."
+            body = "Then \$19.99 one time, for lifetime access.",
+            bullets = listOf(
+                "No subscriptions.",
+                "No advertisements.",
+                "Free future updates to the companion app.",
+                "Optional cloud AI with your own API key."
+            )
         ),
         OnboardPage(
             title = "This Is Just The Beginning",

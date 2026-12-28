@@ -1210,7 +1210,7 @@ class SettingsActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Terms of Use")
             .setMessage(
-                "Lippy Robotics · Effective Date: July 8, 2026\n\n" +
+                "Lippy Robotics · Effective Date: December 28, 2026\n\n" +
 
                 "AGREEMENT\n" +
                 "By downloading or using Scout, you agree to these Terms of Use. If you do not " +
@@ -1239,9 +1239,12 @@ class SettingsActivity : AppCompatActivity() {
                 "privacy policies. Lippy Robotics has no control over those services.\n\n" +
 
                 "HOW SCOUT IS SOLD\n" +
-                "Scout is sold as a one-time purchase. After purchase, you receive a license to " +
-                "use your copy of Scout. We do not offer refunds except where required by law " +
-                "or Google Play policy.\n\n" +
+                "Scout is offered with a 7-day free trial, then as a one-time purchase of \$19.99 " +
+                "for lifetime access. There are no subscriptions and no advertisements, and " +
+                "future updates to the companion app are free. After purchase, you receive a " +
+                "license to use your copy of Scout. Optional cloud AI uses your own API key, and " +
+                "that provider may charge you separately. We do not offer refunds except where " +
+                "required by law or Google Play policy.\n\n" +
 
                 "UPDATES\n" +
                 "Scout may receive updates through Google Play. We may add, change, or remove " +

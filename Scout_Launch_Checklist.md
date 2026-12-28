@@ -1,6 +1,6 @@
 # Project Scout — Play Store Launch Checklist
 
-Last updated: August 21, 2026
+Last updated: August 21, 2026 (item 6 pricing: December 28, 2026)
 Based on commit: 759cf4e9c1e9081cab52caf25b37cb50a5d37396
 Status: Current. PRs #60–62 reviewed and merged — none change any launch-blocker status (see "Must Fix" section below, unchanged); all are reliability/routing/capability fixes, noted below under "Core presence & interaction." PR #63 (a real A32 stability finding — a TTS-caption `TextView` mutation risked `CalledFromWrongThreadException` off the main thread) is fixed and CI green but **not yet merged** — item 1 below should not be treated as covering it until it lands on `main`. **Note:** this pass cannot confirm or account for PRs #56–59 if they exist; reconcile against GitHub directly before treating this as a complete history. PR #35 (TTS default voice) is merged; real-device validation on Diana's Galaxy S24 specifically is still pending, unchanged by this pass.
 
@@ -88,7 +88,7 @@ Continues to be exercised as each feature lands. No unexplained crashes as of th
 
 ### 6. In-app purchase / trial enforcement — Not yet implemented
 
-The intended commercial model is free download → 7-day full trial → $9.99 one-time permanent unlock, no subscription. No Google Play Billing integration exists anywhere in the app today (confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` — see Master Summary's August 1, 2026 entry) — the $9.99 shown on a Play Store listing would currently be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. A real launch blocker, not a post-launch nicety, since the business model depends on it.
+The intended commercial model is free download → 7-day full trial → $19.99 one-time purchase for lifetime access, no subscription, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key (pricing decided December 28, 2026; payment work is on hold at Patrick's direction). No Google Play Billing integration exists anywhere in the app today (confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` — see Master Summary's August 1, 2026 entry) — the $19.99 shown on a Play Store listing would currently be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. A real launch blocker, not a post-launch nicety, since the business model depends on it.
 
 ---
 

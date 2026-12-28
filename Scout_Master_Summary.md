@@ -755,7 +755,7 @@ Scout is a calm family companion robot running on a Samsung Galaxy phone mounted
 | Active test device | Samsung Galaxy A32 — current active development and testing as of June 28 |
 | Listed primary device | Samsung Galaxy Fold 7 (12GB RAM) — needs dedicated stability testing session |
 | Future hardware | KEYESTUDIO Mini Tank Kit V2 chassis via Bluetooth (opt-in) |
-| Ship target | Google Play Store — 7-day free trial, then $9.99 one-time purchase. No subscriptions. Ever. |
+| Ship target | Google Play Store — 7-day free trial, then $19.99 one-time purchase for lifetime access. No subscriptions. No advertisements. |
 | Website | https://patevan9.github.io/lippyrobotics.github.io |
 | Company name | Lippy Robotics |
 | Build method | Android Studio only: Build → Clean Project → Build → Assemble Project. gradlew fails (JAVA_HOME). |
@@ -774,11 +774,11 @@ Scout should NOT: Constantly praise the user. Act overly excited. Feel fake or s
 
 ## 4. Business Model
 
-**Implementation status — pre-release item, not yet built.** Everything below describes the *intended* model: free download → 7-day full trial → $9.99 one-time permanent unlock, no subscription. No Google Play Billing integration exists anywhere in the app today — confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` while investigating the Support Scout donation screen (see the August 1, 2026 entry above). The $9.99 shown on a Play Store listing today would be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. Tracked as a real launch blocker in `Scout_Launch_Checklist.md`, not a completed feature.
+**Implementation status — pre-release item, not yet built.** Everything below describes the *intended* model: free download → 7-day full trial → $19.99 one-time purchase for lifetime access, no subscription. No Google Play Billing integration exists anywhere in the app today — confirmed via source grep for `BillingClient`/`PurchasesUpdatedListener` while investigating the Support Scout donation screen (see the August 1, 2026 entry above). The $19.99 shown on a Play Store listing today would be just a listing price, with nothing in the app to actually start/track a 7-day trial or lock advanced features afterward. Tracked as a real launch blocker in `Scout_Launch_Checklist.md`, not a completed feature.
 
-**Trial:** 7-day free trial on Google Play. Families get to know Scout, fall in love with him. The $9.99 feels like nothing because they already care about him.
+**Trial:** 7-day free trial on Google Play. Families get to know Scout, fall in love with him. The $19.99 feels worth it because they already care about him.
 
-**Purchase:** $9.99 one-time purchase. No automatic charges. No recurring fees. No subscriptions. Ever.
+**Purchase:** $19.99 one-time purchase for lifetime access. No automatic charges. No recurring fees. No subscriptions. No advertisements. Free future updates to the companion app. Optional cloud AI through the user's own API key. (Decided December 28, 2026; previously $9.99.)
 
 **Post-trial:** After 7 days, advanced features lock but Scout stays installed. Still shows his face. Still greets the family. Trial end message: 'Thank you for spending time with Scout. Scout is still growing and receiving updates. If you'd like to continue the journey, you can unlock the full version at any time.'
 
@@ -1186,7 +1186,7 @@ Future: response cleanup layer after TinyLlama, before TTS.
 
 ## 14. Hardware Direction — Optional
 
-Scout works fully without hardware. KEYESTUDIO Mini Tank Kit V2 (Patrick owns one). Hardware Mode is opt-in. The $9.99 baseline must work fully on the phone alone.
+Scout works fully without hardware. KEYESTUDIO Mini Tank Kit V2 (Patrick owns one). Hardware Mode is opt-in. The $19.99 baseline must work fully on the phone alone.
 
 ---
 
@@ -1409,7 +1409,7 @@ IMPORTANT: Screen counter (e.g. '4 / 5') and progress dots must both be driven b
 | Screen | Title | Key Message |
 |--------|-------|-------------|
 | 1 of 5 | Welcome to Scout | 'I'm Scout. Just say my name and I'll be listening.' No account required. Privacy-first. No subscriptions. |
-| 2 of 5 | Try Scout Free for 7 Days | $9.99 one time. Never a subscription. Pay once. Own Scout forever. |
+| 2 of 5 | Try Scout Free for 7 Days | Then $19.99 one time, for lifetime access. No subscriptions. No advertisements. Free future updates to the companion app. Optional cloud AI with your own API key. |
 | 3 of 5 | This Is Just The Beginning | Future updates: calendar, news, expressions, languages. Scout is actively growing. |
 | 4 of 5 | Your Privacy Matters | No account. Local features stay on device. You decide what Scout remembers. |
 | 5 of 5 | Ready To Begin? | Scout's face fills the screen. 'This is just the beginning.' Start Using Scout button. |
@@ -1484,3 +1484,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 - Test 3 (versionCode 1003) was built and signed in the cloud session and sent directly to Patrick. Not merged to `main`. Details in `HANDOFF.md`.
 
 **Test 4 (versionCode 1004), same day:** Patrick confirmed the movement in test 3 is just right, but he looked to the right instead of at the person. Gaze is now measured from the middle of his face instead of from the camera at the screen's edge, and settles into eye contact (`ScoutEyeContact`). Not merged to `main`.
+
+**Pricing decision, December 28, 2026:** 7-day free trial, then $19.99 one-time for lifetime access (was $9.99). No subscriptions, no advertisements, free future updates to the companion app, optional cloud AI through the user's own API key. Welcome screen, Terms of Use and documents updated. No payment code was added or changed. The paid brain packs in section 13 were left as written; whether they stay is open.

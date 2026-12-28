@@ -11,6 +11,8 @@ On-device AI support
 Memory and personalization
 Weather and online services when available
 No subscriptions
+No advertisements
+Planned pricing: 7-day free trial, then $19.99 one time for lifetime access, with free future updates to the companion app
 Philosophy
 Tolliver is built around three principles:
 Privacy first
