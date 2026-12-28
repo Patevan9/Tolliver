@@ -43,7 +43,7 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - **Owner requirement (December 28, 2026):** Patrick cannot use the PC much. Delivery must be: tap a link on the phone, install, test. Do not hand back Android Studio steps.
 - So the build has a `trial` type: app name "Tolliver New", ID `com.example.scoutface.trial`. It installs beside the current app, which stays untouched. It starts with no memories.
 - Its lasting key is in the private Tolliver-Cleanup repo, branch `claude/youthful-ride-y8pb92`, folder `trial-signing` (Patrick approved, December 28, 2026). Never copy it here and never regenerate it. Certificate SHA-256 starts `1A:9A:33:BD`.
-- To publish (approved): change `release/trial.txt` and push. `trial-release.yml` makes a hidden draft with an unsigned APK. Download it, zipalign and sign with `apksigner` using that key, check the certificate, upload the signed APK, delete the unsigned one, then publish as a prerelease.
+- To publish (approved): change `release/trial.txt` and push; `trial-release.yml` makes a hidden draft with an unsigned APK. Download it, sign with `apksigner` using that key, and write `release/signed/` (`tail.bin` = the signed file after the bytes it shares with the unsigned one, `release.json` = tag, name, hashes). Pushing that runs `trial-publish.yml`, which joins, verifies and publishes. App files cannot be uploaded straight from the cloud session.
 - "Export brain" shares facts and names as a file. It does not include face data, and there is no import yet.
 
 ## Test results
@@ -51,7 +51,7 @@ A stable APK Patrick can install on a Galaxy Fold 7 and use every day.
 - GitHub build + all unit tests: green at `96ace4c`.
 - Emulator, update test (`64418bb`): all pass. Installs over `main`, taught memory survives, default name becomes Tolliver, survives fold sizes, no crashes.
 - Emulator, brain test (`be2dfcb`): download resumes after reopening, file verified, brain loads on Android 13, 14 and 15, main screen opens. Then the emulator program itself core-dumps about 15 s later. The previous version does the same, with and without a camera, so it is an emulator fault. Long-running use can only be tested on a real phone.
-- Emulator face check (`7f425e4`, Android 13): face is drawn, no app crash. Unfolded face not confirmed: the emulator died during the screenshot.
+- Emulator, `caf09d0`, Android 13 and 14: closed mid-download, internet cut 25 s, download recovered, file verified, brain loaded, face drawn folded and unfolded, camera started, no app crash. Then the known emulator core dump.
 - GitHub secrets cannot be written from the cloud session (proxy refuses). Asked Patrick about keeping the trial key in the private Tolliver-Cleanup repo; no answer yet. Patrick has approved putting the trial APK on the public releases page.
 - Emulators running the normal arm64 build crash in translated code, old and new versions alike; use the x86_64 test copy.
 

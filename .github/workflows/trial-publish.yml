@@ -1,0 +1,38 @@
+name: Trial Release Publish
+
+# Joins the signature made outside this repository (release/signed/tail.bin) to the
+# unsigned APK in the matching hidden draft, checks the result byte for byte and by
+# certificate, and publishes it as a test version. No signing key is involved here.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['release/signed/**']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CERT: 1a9a33bd7bc39dcc370cd8a2ab1b8c7071928ef58642e5bbd49a6192d4bf2479
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          get() { jq -r ".$1" release/signed/release.json; }
+          TAG=$(get tag); FILE=$(get file)
+          gh release download "$TAG" -p tolliver-new-unsigned.apk
+          echo "$(get unsigned_sha256)  tolliver-new-unsigned.apk" | sha256sum -c
+          { head -c "$(get shared_bytes)" tolliver-new-unsigned.apk; cat release/signed/tail.bin; } > "$FILE"
+          echo "$(get signed_sha256)  $FILE" | sha256sum -c
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$FILE" | tee certs.txt
+          grep -q "$CERT" certs.txt
+          "$BT/zipalign" -c -P 16 4 "$FILE"
+          "$BT/aapt2" dump badging "$FILE" | grep -E "^package|application-label:|native-code"
+          gh release upload "$TAG" "$FILE"
+          gh release delete-asset "$TAG" tolliver-new-unsigned.apk --yes
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
