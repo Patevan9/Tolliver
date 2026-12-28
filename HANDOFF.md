@@ -98,3 +98,12 @@ Camera eye tracking, who-is-talking accuracy, microphone and voice, face recogni
 - Going out as test 4, versionCode 1004.
 - Test 4 built from `4caacd3`, signed with the same certificate, sent to Patrick in the chat. 61,065,643 bytes, SHA-256 `235c9cfc5ef806184acb187340d4288de2a6f52c2dad00d8912ea209d84af267`. 792 unit tests pass. **Next APK: trialVersion 1005 or higher.**
 - Not yet confirmed on a real phone: that he now looks straight at Patrick, folded and unfolded, and with the phone turned either way round.
+
+## Google Play readiness (checked December 28, 2026)
+Patrick confirmed test 4: he now looks at them. Not ready for Play Console yet. Needed first:
+1. Permanent app ID. Play refuses `com.example.*`, which covers `com.example.scoutface` and `.trial`. The ID cannot change after publishing. Patrick must choose; suggestion `com.lippyroboticslabs.tolliver`. A new ID is a new app, so memories in Tolliver New need a way across.
+2. Target Android 16 (API 36). The app targets 34; new apps have needed 36 since August 31, 2026.
+3. Payment. Nothing is built: no Google Play Billing, no trial clock, no lock. Plan on record: free download, 7-day trial, then $9.99 once, no subscription. Open: what still works after day 7 without paying.
+4. Signed app bundle (AAB), open source credits screen, Data Safety form, store listing, public privacy policy link.
+5. New personal developer accounts (after November 13, 2023) need 12 testers for 14 days in a closed test before going public.
+- Emulator update test on `4caacd3`: the emulator vanished before the memory check, so that run proves nothing. Rerun started.
