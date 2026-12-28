@@ -57,6 +57,14 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
         }
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        // Earlier versions kept face data for people nobody had introduced. Remove it.
+        if (!db.isReadOnly) {
+            db.execSQL("UPDATE people SET embedding=NULL WHERE embedding IS NOT NULL AND (name IS NULL OR name='');")
+        }
+    }
+
     fun touchSeen(faceHash: String) {
         try {
             writableDatabase.execSQL(

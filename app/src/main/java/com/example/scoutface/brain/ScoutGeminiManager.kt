@@ -3,7 +3,6 @@ package com.example.scoutface.brain
 import android.util.Log
 import com.example.scoutface.DiagLog
 import com.example.scoutface.GeminiClient
-import com.example.scoutface.HabitLayer
 import com.example.scoutface.TruthDb
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -30,7 +29,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ScoutGeminiManager(
     private val geminiClient: GeminiClient,
     private val truthDb: TruthDb,
-    private val habitLayer: HabitLayer,
     private val isGeminiEnabled: () -> Boolean,
     private val hasApiKey: () -> Boolean,
     private val hasValidatedInternet: () -> Boolean,
@@ -163,8 +161,7 @@ class ScoutGeminiManager(
         lastPromptMs         = now
 
         val system = ScoutPromptBuilder.buildSystemInstruction(
-            truthDb    = truthDb,
-            habitLayer = habitLayer
+            truthDb = truthDb
         )
 
         onDecision?.invoke(DiagLog.GeminiDecision.REQUEST_STARTED)

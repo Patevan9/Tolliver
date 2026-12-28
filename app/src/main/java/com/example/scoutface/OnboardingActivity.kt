@@ -14,6 +14,7 @@ class OnboardingActivity : AppCompatActivity() {
 
     companion object {
         const val PREF_ONBOARDING_DONE = "onboarding_complete"
+        private const val PRIVACY_TITLE = "Your Privacy Matters"
         private const val TOTAL_PAGES = 5
     }
 
@@ -47,33 +48,32 @@ class OnboardingActivity : AppCompatActivity() {
             showIcon = true
         ),
         OnboardPage(
-            title = "Try Tolliver Free for 7 Days",
-            body = "Then \$19.99 one time, for lifetime access.",
+            // Beta wording. The approved price wording is in Licensing_Plan.md for launch.
+            title = "Welcome To The Free Beta",
+            body = "Thank you for helping. Everything is free and unlocked.",
             bullets = listOf(
-                "No subscriptions.",
-                "No advertisements.",
-                "Free future updates to the companion app.",
-                "Optional cloud AI with your own API key."
+                "No payments and no advertisements.",
+                "He can be wrong. Please check anything important.",
+                "Next comes one download of about 1.1 GB. Use Wi-Fi.",
+                "Found a problem? Settings, Advanced & Support."
             )
         ),
         OnboardPage(
             title = "This Is Just The Beginning",
             body = "Tolliver is actively growing. More is coming.",
             bullets = listOf(
-                "Calendar integration",
-                "News & updates",
                 "More expressions",
                 "Additional languages"
             )
         ),
         OnboardPage(
-            title = "Your Privacy Matters",
-            body = "No account needed. You are in control.",
+            title = PRIVACY_TITLE,
+            body = "Tap here to read the full Privacy Policy.",
             bullets = listOf(
-                "Your conversations stay on your phone.",
-                "Face recognition runs locally — never uploaded.",
-                "Gemini AI is optional and clearly labeled.",
-                "You decide what $companionName remembers."
+                "The camera and microphone are used while the app is open.",
+                "$companionName saves face data only for people you introduce. Ask them first.",
+                "Face data and memories stay on this phone. You can erase them at any time.",
+                "Going online is optional, and you are asked first."
             )
         ),
         OnboardPage(
@@ -183,7 +183,14 @@ class OnboardingActivity : AppCompatActivity() {
         pageCounter.text = "${index + 1} / $TOTAL_PAGES"
 
         // Button label
-        btnNext.text = if (index == TOTAL_PAGES - 1) "Start Using Tolliver" else "Next"
+        val isPrivacyPage = page.title == PRIVACY_TITLE
+        btnNext.text = when {
+            index == TOTAL_PAGES - 1 -> "Start Using Tolliver"
+            isPrivacyPage -> "I Agree"
+            else -> "Next"
+        }
+        onboardBody.isClickable = isPrivacyPage
+        onboardBody.setOnClickListener(if (isPrivacyPage) View.OnClickListener { LegalText.showPrivacyPolicy(this) } else null)
     }
 
     private fun finishOnboarding() {

@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.example.scoutface"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.scoutface"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         // CI passes its run number so each trial APK can update the one before it.
         versionCode = (project.findProperty("trialVersion") as String?)?.toInt() ?: 1
         versionName = "1.0"
@@ -42,7 +42,21 @@ android {
         }
     }
 
+    // The Google Play upload key, handled the same way as the trial key.
+    val playKeystore: String? = System.getenv("PLAY_KEYSTORE")
+    if (!playKeystore.isNullOrBlank()) {
+        signingConfigs {
+            create("play") {
+                storeFile = file(playKeystore)
+                storePassword = System.getenv("PLAY_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("PLAY_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        all { buildConfigField("boolean", "PLAY_BUILD", "false") }
         release {
             isMinifyEnabled = false
             setProguardFiles(listOf(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"))
@@ -55,6 +69,14 @@ android {
             applicationIdSuffix = ".trial"
             signingConfig = signingConfigs.findByName("trial")
         }
+        // The Google Play build: same app under its permanent ID (set below).
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.findByName("play")
+            buildConfigField("boolean", "PLAY_BUILD", "true")
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
@@ -65,6 +87,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
     androidResources {
         // MobileFaceNet.tflite must stay uncompressed in the APK so it can
@@ -86,6 +109,12 @@ android {
             keepDebugSymbols += "*/x86_64/*.so"
         }
     }
+}
+
+// Can never change once uploaded to Google Play. Follows the ID style of the developer's
+// published apps.
+androidComponents {
+    onVariants(selector().withBuildType("play")) { it.applicationId.set("com.lippyrobotics.tolliver") }
 }
 
 dependencies {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build only: developer tools are absent, not hidden. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".LlamaBenchmarkActivity" tools:node="remove" />
+        <activity android:name=".ChatDiagnosticActivity" tools:node="remove" />
+    </application>
+</manifest>

@@ -1,7 +1,6 @@
 package com.example.scoutface.brain
 
 import com.example.scoutface.GeminiClient
-import com.example.scoutface.HabitLayer
 import com.example.scoutface.TruthDb
 
 /**
@@ -42,12 +41,12 @@ object ScoutPromptBuilder {
         "$companionName has a real camera and local vision system. Do not claim $companionName has no camera or no vision capability. " +
         "You do not receive the live camera view in this request, so never invent or claim current visual observations unless they were explicitly provided to you."
 
+    // Habits and the names of people often nearby are never added here: this text goes to
+    // the cloud, and OnlineConsent and the privacy policy promise that they stay home.
     fun buildSystemInstruction(
-        truthDb: TruthDb,
-        habitLayer: HabitLayer
+        truthDb: TruthDb
     ): String {
         val scoutName = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"
-        val habitContext = habitLayer.getSummaryForGemini(scoutName)
 
         return """
 You are $scoutName, a calm, friendly family companion robot.
@@ -63,8 +62,6 @@ ${geminiVisionCapabilityLine(scoutName)}
 Keep responses short (1–3 sentences) unless asked for more. Always end on a complete sentence — never stop mid-sentence.
 
 Never list more than 3 items. If asked about many things, name the 3 most important and stop. Never begin a list you cannot complete in one sentence.
-
-$habitContext
 
 """.trim()
     }

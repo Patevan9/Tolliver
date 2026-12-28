@@ -71,6 +71,16 @@ class ConversationDb(context: Context) : SQLiteOpenHelper(context, "scout_convo.
         )
     }
 
+    /** Newest first, for "Report a Reply". */
+    fun getRecentReplies(limit: Int): List<String> {
+        val out = ArrayList<String>()
+        readableDatabase.rawQuery(
+            "SELECT text FROM conversation_log WHERE role='scout' AND text<>'' ORDER BY id DESC LIMIT ?;",
+            arrayOf(limit.toString())
+        ).use { c -> while (c.moveToNext()) out.add(c.getString(0)) }
+        return out
+    }
+
     fun getLastTurns(limit: Int): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
         val cutoff = activeContextCutoff(sessionStartedAtMs, System.currentTimeMillis())

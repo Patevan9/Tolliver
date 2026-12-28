@@ -242,13 +242,6 @@ class ModelDownloadActivity : AppCompatActivity() {
         Thread {
             val sources = mutableListOf<File>()
             getExternalFilesDir(null)?.let { sources.add(File(it, MODEL_FILENAME)) }
-            if (ContextCompat.checkSelfPermission(
-                    this, Manifest.permission.READ_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                @Suppress("DEPRECATION")
-                sources.add(File(android.os.Environment.getExternalStorageDirectory(), MODEL_FILENAME))
-            }
             val src = sources.firstOrNull { it.exists() && it.canRead() && it.length() >= MIN_MODEL_BYTES }
 
             runOnUiThread {

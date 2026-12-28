@@ -24,20 +24,17 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Needed on Android 12 and below to read model file from external storage -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <!-- Lets Scout ask Android to exclude itself from battery optimization on first run -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Read-only calendar lookup (Calendar Awareness, off by default). WRITE_CALENDAR is
          deliberately never requested — Scout can never create, edit, move, or delete events. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application
+        android:name=".TolliverApp"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -46,6 +43,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ScoutFace"
         tools:targetApi="31">
+
+        <!-- From Android 16, big and unfolded screens ignore an app's chosen direction.
+             His face and the camera are set up for sideways, so keep it for now. -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
 
         <activity
             android:name=".MainActivity"

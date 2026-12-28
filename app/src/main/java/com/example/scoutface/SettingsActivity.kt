@@ -77,6 +77,7 @@ class SettingsActivity : AppCompatActivity() {
         const val EXTRA_TARGET_SCREEN = "target_screen"
         const val S_AI         = "ai"
         const val S_CONNECTED  = "connected"
+        const val S_GO_ONLINE  = "go_online"
 
         private const val S_MAIN      = "main"
         private const val S_HOUSEHOLD = "household"
@@ -125,6 +126,7 @@ class SettingsActivity : AppCompatActivity() {
         // the requested screen on top of Main, so back navigation still makes sense.
         intent.getStringExtra(EXTRA_TARGET_SCREEN)?.let { target ->
             if (target == S_AI || target == S_CONNECTED) push(target)
+            if (target == S_GO_ONLINE) { push(S_AI); setOnline(true) }
         }
     }
 
@@ -308,14 +310,26 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(sectionLabel("CONNECTION"))
         body.addView(cardGroup(
             toggleRow("Online Features", "Use internet services when available",
-                memPrefs.getBoolean("gemini_enabled", true)
-            ) { on -> memPrefs.edit().putBoolean("gemini_enabled", on).apply() },
+                memPrefs.getBoolean("gemini_enabled", false) && OnlineConsent.given(this)
+            ) { on -> setOnline(on) },
+            navRow("What Is Sent", "", "Read what goes online and to whom") { showPrivacyPolicy() },
             navRow("Online Services", "", "Manage API keys and providers") { push(S_APIKEY) }
         ))
 
         scroll.addView(body)
         root.addView(scroll)
         return root
+    }
+
+    private fun setOnline(on: Boolean) {
+        if (on && !OnlineConsent.given(this)) {
+            OnlineConsent.ask(this) { agreed ->
+                if (agreed) memPrefs.edit().putBoolean("gemini_enabled", true).apply()
+                refreshCurrentScreen()
+            }
+            return
+        }
+        memPrefs.edit().putBoolean("gemini_enabled", on).apply()
     }
 
     // ─── CONNECTED SERVICES ─────────────────────────────────────
@@ -435,6 +449,12 @@ class SettingsActivity : AppCompatActivity() {
         ))
 
         body.addView(cardSpacer())
+        body.addView(sectionLabel("SAFETY"))
+        body.addView(cardGroup(
+            navRow("Report a Reply", "", "Tell us if Tolliver said something wrong or hurtful") { reportReply() }
+        ))
+
+        body.addView(cardSpacer())
         body.addView(sectionLabel("LEGAL"))
         body.addView(cardGroup(
             navRow("Privacy Policy", "", "How Tolliver handles your data") { showPrivacyPolicy() },
@@ -447,6 +467,42 @@ class SettingsActivity : AppCompatActivity() {
         return root
     }
 
+    // Google Play requires a way to report what an AI says from inside the app. Nothing is
+    // sent until the person sees the finished email and sends it themselves.
+    private fun reportReply() {
+        val replies = try {
+            ConversationDb(this).use { it.getRecentReplies(8) }
+        } catch (_: Exception) { emptyList() }
+        if (replies.isEmpty()) { toast("Tolliver hasn't said anything to report yet."); return }
+        AlertDialog.Builder(this)
+            .setTitle("Which reply?")
+            .setItems(replies.map { if (it.length > 90) it.take(90) + "…" else it }.toTypedArray()) { _, i ->
+                val reasons = arrayOf("Hurtful or offensive", "Unsafe advice", "Sexual content", "Made something up", "Private information", "Something else")
+                AlertDialog.Builder(this)
+                    .setTitle("What was wrong?")
+                    .setItems(reasons) { _, r -> sendReplyReport(replies[i], reasons[r]) }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun sendReplyReport(reply: String, reason: String) {
+        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+            putExtra(Intent.EXTRA_EMAIL, arrayOf("lippyroboticslabs@gmail.com"))
+            putExtra(Intent.EXTRA_SUBJECT, "Tolliver reply report: $reason")
+            putExtra(Intent.EXTRA_TEXT, "Reason: $reason\n\nWhat Tolliver said:\n$reply\n\nVersion ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n\nAdd anything else here (optional):\n")
+        }
+        try { startActivity(mail) } catch (_: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle("No email app found")
+                .setMessage("Please write to lippyroboticslabs@gmail.com and tell us what Tolliver said.")
+                .setPositiveButton("Close", null)
+                .show()
+        }
+    }
+
     // ─── ADVANCED & SUPPORT ─────────────────────────────────────
 
     private fun advancedScreen(): View {
@@ -455,12 +511,14 @@ class SettingsActivity : AppCompatActivity() {
         val scroll = ScrollView(this).wrapWeight()
         val body = vCol(BG).padded(dp(16), dp(16), dp(16), dp(32))
 
-        body.addView(sectionLabel("DONATE"))
-        body.addView(cardGroup(
-            navRow("Donate to Tolliver", "", "Support Tolliver's development — completely optional") { push(S_DONATE) }
-        ))
-
-        body.addView(cardSpacer())
+        // Google Play does not allow outside payment links in this kind of app.
+        if (!BuildConfig.PLAY_BUILD) {
+            body.addView(sectionLabel("DONATE"))
+            body.addView(cardGroup(
+                navRow("Donate to Tolliver", "", "Support Tolliver's development — completely optional") { push(S_DONATE) }
+            ))
+            body.addView(cardSpacer())
+        }
         body.addView(sectionLabel("SUPPORT"))
         body.addView(cardGroup(
             navRow("Support", "", "Get help and connect to support") { showSupport() },
@@ -478,7 +536,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         // Hidden until unlocked via 7 taps on "About Scout" -- see onAboutScoutTapped().
         // Ordinary users never see this row.
-        if (scoutPrefs.getBoolean("dev_benchmark_unlocked", false)) {
+        if (!BuildConfig.PLAY_BUILD && scoutPrefs.getBoolean("dev_benchmark_unlocked", false)) {
             diagRows.add(navRow("Performance Benchmark (Dev)", "", "Run Qwen2.5 thread-count benchmarks") {
                 startActivity(Intent(this, LlamaBenchmarkActivity::class.java))
             })
@@ -1049,7 +1107,7 @@ class SettingsActivity : AppCompatActivity() {
         aboutTapCount++
         if (aboutTapCount >= ABOUT_TAPS_TO_UNLOCK) {
             aboutTapCount = 0
-            if (!scoutPrefs.getBoolean("dev_benchmark_unlocked", false)) {
+            if (!BuildConfig.PLAY_BUILD && !scoutPrefs.getBoolean("dev_benchmark_unlocked", false)) {
                 scoutPrefs.edit().putBoolean("dev_benchmark_unlocked", true).apply()
                 toast("Developer benchmark unlocked.")
                 refreshCurrentScreen()
@@ -1062,7 +1120,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showAbout() {
         AlertDialog.Builder(this)
             .setTitle("About Tolliver")
-            .setMessage("Tolliver is a local-first AI companion robot app.\n\nBuilt for families. Safe, private, and always on your side.\n\nVersion 1.0\n\nCopyright © 2026 Patrick Evan Lippy. All rights reserved.")
+            .setMessage("Tolliver is a local-first AI companion robot app.\n\nPrivate by design, and always on your side.\n\nVersion ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n\nCopyright © 2026 Patrick Evan Lippy. All rights reserved.")
             .setPositiveButton("Close", null)
             .show()
     }
@@ -1160,124 +1218,68 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showPrivacyPolicy() {
-        AlertDialog.Builder(this)
-            .setTitle("Privacy Policy")
-            .setMessage(
-                "Lippy Robotics · Effective Date: July 8, 2026\n\n" +
-
-                "YOUR DATA STAYS ON YOUR DEVICE\n" +
-                "All of Scout's memory stays on your device. Your name, family members' names, " +
-                "favorites, face recognition data, and conversation history are stored in local " +
-                "files and databases only. Nothing is uploaded to our servers.\n\n" +
-
-                "CAMERA & FACE RECOGNITION\n" +
-                "Scout uses your device camera to recognize faces and see the room. Face " +
-                "recognition data (mathematical embeddings) is stored locally and never " +
-                "transmitted. The camera is only active while the Scout app is open.\n\n" +
-
-                "MICROPHONE\n" +
-                "Scout listens for your voice through your device microphone. Voice input is " +
-                "processed on-device unless you choose to enable Online Features (see below).\n\n" +
-
-                "OPTIONAL ONLINE FEATURES\n" +
-                "If you enable Online Features and provide a Google Gemini API key, your voice " +
-                "queries will be sent to Google's Gemini API using your own key. This is governed " +
-                "by Google's Privacy Policy and Terms of Service. Lippy Robotics never receives " +
-                "your queries — the connection goes directly from your device to Google.\n\n" +
-
-                "WEATHER\n" +
-                "If you ask Scout about the weather, your approximate device location is sent to " +
-                "the U.S. National Weather Service (api.weather.gov) to retrieve a local " +
-                "forecast. No personal data is included in this request.\n\n" +
-
-                "NO ACCOUNTS REQUIRED\n" +
-                "Scout does not require you to create an account. We do not collect your name, " +
-                "email address, or any personal information.\n\n" +
-
-                "NO ANALYTICS OR TRACKING\n" +
-                "Scout does not include analytics, crash reporting, or ad tracking. No usage " +
-                "data is collected or transmitted to Lippy Robotics.\n\n" +
-
-                "DATA EXPORT\n" +
-                "You can export Scout's memory at any time using the voice command " +
-                "\"export brain.\" The exported file stays on your device until you choose to " +
-                "share or delete it.\n\n" +
-
-                "CHILDREN\n" +
-                "Scout is not directed at children under 13. If you are under 13, please ask " +
-                "a parent or guardian before using Scout.\n\n" +
-
-                "CHANGES TO THIS POLICY\n" +
-                "We may update this Privacy Policy from time to time. Changes will be reflected " +
-                "in the app with an updated effective date.\n\n" +
-
-                "CONTACT\n" +
-                "Questions? Email us at lippyroboticslabs@gmail.com\n\n" +
-
-                "Copyright © 2026 Patrick Evan Lippy. All rights reserved."
-            )
-            .setPositiveButton("Close", null)
-            .show()
-    }
+    private fun showPrivacyPolicy() = LegalText.showPrivacyPolicy(this)
 
     private fun showTermsOfUse() {
         AlertDialog.Builder(this)
             .setTitle("Terms of Use")
             .setMessage(
-                "Lippy Robotics · Effective Date: December 28, 2026\n\n" +
+                "Lippy Tech Labs · Effective Date: December 28, 2026\n\n" +
 
                 "AGREEMENT\n" +
-                "By downloading or using Scout, you agree to these Terms of Use. If you do not " +
+                "By downloading or using Tolliver, you agree to these Terms of Use. If you do not " +
                 "agree, please do not use the app.\n\n" +
 
                 "ABOUT THIS APP\n" +
-                "Scout is a personal AI companion app for Android, created and maintained by " +
-                "Lippy Robotics. Scout is provided \"as is,\" without warranties of any kind. " +
-                "While we work to keep Scout reliable, we cannot guarantee uninterrupted " +
+                "Tolliver is a personal AI companion app for Android, created and maintained by " +
+                "Lippy Tech Labs. Tolliver is provided \"as is,\" without warranties of any kind. " +
+                "While we work to keep Tolliver reliable, we cannot guarantee uninterrupted " +
                 "operation or compatibility with every Android device.\n\n" +
 
-                "SCOUT IS A COMPANION, NOT AN ADVISOR\n" +
-                "Scout is not a substitute for professional medical, legal, financial, mental " +
-                "health, safety, or emergency advice. Nothing Scout says should be treated as " +
+                "TOLLIVER IS A COMPANION, NOT AN ADVISOR\n" +
+                "Tolliver is not a substitute for professional medical, legal, financial, mental " +
+                "health, safety, or emergency advice. Nothing Tolliver says should be treated as " +
                 "such. If you or someone you know is in an emergency, contact the appropriate " +
                 "services immediately.\n\n" +
 
-                "HOW YOU USE SCOUT\n" +
-                "You are responsible for how you use Scout and for any content you choose to " +
-                "teach or share with him. Scout is designed to be family-friendly, but no " +
+                "HOW YOU USE TOLLIVER\n" +
+                "You are responsible for how you use Tolliver and for any content you choose to " +
+                "teach or share with him. Tolliver is designed to be family-friendly, but no " +
                 "software is perfect and unexpected responses may occasionally occur.\n\n" +
 
                 "THIRD-PARTY CONNECTIONS\n" +
-                "If you choose to connect Scout to third-party services such as Google Gemini " +
+                "If you choose to connect Tolliver to third-party services such as Google Gemini " +
                 "using your own API key, those services are governed by their own terms and " +
-                "privacy policies. Lippy Robotics has no control over those services.\n\n" +
+                "privacy policies. Lippy Tech Labs has no control over those services.\n\n" +
 
-                "HOW SCOUT IS SOLD\n" +
-                "Scout is offered with a 7-day free trial, then as a one-time purchase of \$19.99 " +
+                "FREE BETA\n" +
+                "This test version is free and fully unlocked. No payment is taken.\n\n" +
+
+                "AFTER THE BETA\n" +
+                "When Tolliver is released, he will be offered with a 7-day free trial, then as a one-time purchase of \$19.99 " +
                 "for lifetime access. There are no subscriptions and no advertisements, and " +
                 "future updates to the companion app are free. After purchase, you receive a " +
-                "license to use your copy of Scout. Optional cloud AI uses your own API key, and " +
+                "license to use your copy of Tolliver. Optional cloud AI uses your own API key, and " +
                 "that provider may charge you separately. We do not offer refunds except where " +
                 "required by law or Google Play policy.\n\n" +
 
                 "UPDATES\n" +
-                "Scout may receive updates through Google Play. We may add, change, or remove " +
-                "features over time. We intend to continue maintaining Scout's core companion " +
+                "Tolliver may receive updates through Google Play. We may add, change, or remove " +
+                "features over time. We intend to continue maintaining Tolliver's core companion " +
                 "features and improving the app over time.\n\n" +
 
                 "CHANGES TO TERMS\n" +
                 "We may update these Terms of Use from time to time. When we do, we will update " +
-                "the Effective Date above. Continued use of Scout after changes are posted means " +
+                "the Effective Date above. Continued use of Tolliver after changes are posted means " +
                 "you accept the updated terms.\n\n" +
 
                 "LIMITATION OF LIABILITY\n" +
-                "To the fullest extent permitted by law, Lippy Robotics is not responsible for " +
+                "To the fullest extent permitted by law, Lippy Tech Labs is not responsible for " +
                 "any indirect, incidental, or consequential damages arising from the use or " +
-                "inability to use Scout.\n\n" +
+                "inability to use Tolliver.\n\n" +
 
                 "YOUR DATA\n" +
-                "How Scout handles your data is described in the Privacy Policy, available in " +
+                "How Tolliver handles your data is described in the Privacy Policy, available in " +
                 "this app under Settings > Privacy & Data.\n\n" +
 
                 "CONTACT\n" +

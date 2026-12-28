@@ -214,49 +214,6 @@ class HabitLayer(private val context: Context) {
             .sortedByDescending { it.decayedScore }
     }
 
-    // companionName: the same name ScoutPromptBuilder.buildSystemInstruction()
-    // already puts in "You are $scoutName..." right above where this summary is
-    // interpolated into the same system prompt -- passed in (single call site)
-    // rather than hardcoded here so the two can never name the companion
-    // differently in one prompt.
-    fun getSummaryForGemini(companionName: String): String {
-        val slot = currentTimeSlot()
-        val slotTopics = getTopicsForSlot(slot, 4).map { it.first }
-        val globalTopics = getTopTopics(5).map { it.first }
-        val knownPersons = getKnownPersons()
-
-        val sb = StringBuilder("Habit context: ")
-        sb.append("It is currently ${slot.label}. ")
-
-        if (slotTopics.isNotEmpty()) {
-            sb.append("In the ${slot.label}, $companionName typically discusses: ")
-            sb.append(slotTopics.joinToString(", "))
-            sb.append(". ")
-        }
-
-        if (globalTopics.isNotEmpty()) {
-            sb.append("Top recurring topics overall: ")
-            sb.append(globalTopics.joinToString(", "))
-            sb.append(". ")
-        }
-
-        if (knownPersons.isNotEmpty()) {
-            val presentNow = knownPersons.filter { p -> p.dominantSlot?.key == slot.key }
-            if (presentNow.isNotEmpty()) {
-                val names = presentNow.mapNotNull { p ->
-                    p.name.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() }
-                }
-                if (names.isNotEmpty()) {
-                    sb.append("${names.joinToString(" and ")} ")
-                    sb.append(if (names.size == 1) "is" else "are")
-                    sb.append(" often present at this time. ")
-                }
-            }
-        }
-
-        return sb.toString().trim()
-    }
-
     fun getIdleObservation(): String? {
         val slot = currentTimeSlot()
         val topics = getTopicsForSlot(slot, 1)

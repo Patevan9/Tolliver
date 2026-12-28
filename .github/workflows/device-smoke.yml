@@ -25,6 +25,7 @@ jobs:
           - { name: reset-13, part: reset, api: 33, camera: emulated, baseline: 0 }
           - { name: reset-14, part: reset, api: 34, camera: emulated, baseline: 0 }
           - { name: reset-15, part: reset, api: 35, camera: emulated, baseline: 0 }
+          - { name: reset-16, part: reset, api: 36, camera: emulated, baseline: 0 }
           # The emulator program itself crashes (core dump) about 15 s after the main
           # screen opens, with the previous version too, so the face is checked early.
           - { name: brain-13, part: brain, api: 33, camera: emulated, baseline: 0 }

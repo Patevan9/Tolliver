@@ -1291,8 +1291,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             truthDb = truthDb,
 
-            habitLayer = habitLayer,
-
             isGeminiEnabled = { isGeminiEnabled() },
 
             hasApiKey = { apiKey.trim().isNotBlank() },
@@ -1873,30 +1871,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         startOfflineBrain()
 
-        checkBatteryOptimization()
-
         awarenessResolver.start()
 
-    }
-
-    private fun checkBatteryOptimization() {
-        if (prefs.getBoolean("battery_opt_shown", false)) return
-        prefs.edit().putBoolean("battery_opt_shown", true).apply()
-        // Delay so Scout finishes his boot announcement before the system dialog appears.
-        handler.postDelayed({
-            try {
-                val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-                if (!pm.isIgnoringBatteryOptimizations(packageName)) {
-                    val intent = android.content.Intent(
-                        android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        android.net.Uri.parse("package:$packageName")
-                    )
-                    startActivity(intent)
-                }
-            } catch (_: Exception) {
-                // Device doesn't support the direct prompt — user will need to set it manually.
-            }
-        }, 8_000L)
     }
 
     // Qwen migration Step 3: was its own separate literal copy of the
@@ -1909,9 +1885,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /**
      * Copies the offline brain model from external storage into filesDir if it isn't there yet.
-     * Checks two source locations:
-     *   1. App-specific external dir (/sdcard/Android/data/<pkg>/files/) — no permission needed
-     *   2. Root external storage (/sdcard/) — requires READ_EXTERNAL_STORAGE (Android ≤12 only)
+     * Looks in the app's own external folder (/sdcard/Android/data/<pkg>/files/), which needs no permission.
      * Safe to call multiple times; no-ops immediately if the dest file already looks complete.
      */
     private fun bootstrapModelFile() {
@@ -1921,14 +1895,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         Thread {
             val sources = mutableListOf<File>()
             getExternalFilesDir(null)?.let { sources.add(File(it, MODEL_FILENAME)) }
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                @Suppress("DEPRECATION")
-                sources.add(File(android.os.Environment.getExternalStorageDirectory(), MODEL_FILENAME))
-            }
 
             val src = sources.firstOrNull { it.exists() && it.canRead() && it.length() >= ModelDownloadActivity.MIN_MODEL_BYTES }
             if (src == null) {
@@ -2452,18 +2418,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             need.add(Manifest.permission.ACCESS_COARSE_LOCATION)
 
-        }
-
-        // READ_EXTERNAL_STORAGE is only grantable on Android 12 and below (maxSdkVersion="32").
-        // On Android 13+ the permission is not granted; bootstrapModelFile() will fall back
-        // to the app-specific external dir which needs no permission.
-        if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.S_V2 &&
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.READ_EXTERNAL_STORAGE
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            need.add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
 
         if (need.isNotEmpty()) {
@@ -3186,10 +3140,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                             lastKnownFaceScore = 1.0f
                                                             lastFaceIdentityUpdatedMs = System.currentTimeMillis()
                                                             pendingFaceIntroName = null
-                                                        } else if (capturedHash != null && primaryQualityOk) {
-                                                            // Truly unknown — store embedding for greeting flow.
-                                                            peopleDb.storeEmbedding(capturedHash, embedding)
                                                         }
+                                                        // Anyone else is a stranger: no face data is
+                                                        // saved until somebody introduces them.
                                                     }
 
                                                     Log.d("ScoutFace", "Embedding: name=$resolvedName")
@@ -8042,12 +7995,19 @@ Respond only with $scoutName's next reply.
         java.time.Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate().atStartOfDay(zoneId).toInstant().toEpochMilli()
 
     private fun isGeminiEnabled(): Boolean =
-        prefs.getBoolean(PREF_GEMINI_ENABLED, true)
+        prefs.getBoolean(PREF_GEMINI_ENABLED, false) && OnlineConsent.given(this)
 
     // =======================
     // ONLINE MODE COMMAND
     // =======================
     private fun handleGoOnlineCommand() {
+
+        if (!OnlineConsent.given(this)) {
+            respond("Before I go online, please read what gets sent. I'll open it for you.")
+            openSettingsScreen(SettingsActivity.S_GO_ONLINE)
+            finishThinking()
+            return
+        }
 
         prefs.edit().putBoolean(PREF_GEMINI_ENABLED, true).apply()
 
