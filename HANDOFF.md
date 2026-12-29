@@ -178,7 +178,7 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 ## Thinking hand: approved and built (December 29, 2026)
 Patrick approved it for test 10, with a slightly higher thinking gaze (-20 to -32) and a small level, slightly sideways mouth.
 - `ScoutThinkingHand` (pure, tested) decides when; `ScoutFaceView` draws one picture, `drawable-nodpi/thinking_hand.webp`, made by `design/thinking_hand.py`. `MainActivity` is unchanged, so listening, speaking and face recognition cannot be affected.
-- Up after 2.5 s of thinking in 0.7 s, down in 0.45 s, before the 0.65 s pause he already takes. It also lowers whenever he talks, such as the "still thinking" line.
+- Test 10 has it up after 2.5 s. Patrick (on test 10): too often offline. Now 6 s from the question, saved for test 11; his own "Let me think about that." at 5 s no longer restarts the wait, so the hand rises right after it. Rises in 0.7 s, down in 0.45 s, before the 0.65 s pause he already takes. It also lowers whenever he talks, such as the "still thinking" line.
 - While he rests in the pose the face now draws at about 30 frames a second instead of the full screen rate, so a long think should cost less than before.
 - Not measured on a phone yet: battery, heat, and the look on the real screens.
 

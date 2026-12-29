@@ -23,15 +23,17 @@ class ScoutThinkingHand {
     val isMoving get() = progress > 0f && progress < 1f
 
     fun update(dtMs: Float, thinking: Boolean, speaking: Boolean, lookingLeft: Boolean) {
-        if (thinking && !speaking) {
+        if (thinking) {
+            // Counted from the question itself: his own "Let me think about that." is part of
+            // the same wait, so the hand can follow straight after it.
             thinkingMs += dtMs
             pausedMs = 0f
         } else {
             // A short gap (one brain handing over to the other) is still the same thought.
-            // His mouth needs the space to talk, so speaking always starts a new wait.
             pausedMs += dtMs
             if (speaking || pausedMs > SAME_THOUGHT_MS) thinkingMs = 0f
         }
+        // His mouth needs the space to talk, so the hand is never up while he speaks.
         val wanted = thinking && !speaking && thinkingMs >= WAIT_MS
         if (wanted && progress == 0f) mirrored = lookingLeft
         progress = (progress + if (wanted) dtMs / RISE_MS else -dtMs / LOWER_MS).coerceIn(0f, 1f)
@@ -43,8 +45,11 @@ class ScoutThinkingHand {
     }
 
     companion object {
-        /** Quick answers never show it. */
-        const val WAIT_MS = 2500f
+        /**
+         * Only real long thoughts show it. Offline answers often take a few seconds, and at 2.5 s
+         * the owner saw it on nearly every question. He says "Let me think about that." at 5 s.
+         */
+        const val WAIT_MS = 6000f
         const val RISE_MS = 700f
 
         /** Shorter than the pause he already takes before speaking (650 ms), so it is gone in time. */
