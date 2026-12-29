@@ -1528,4 +1528,4 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 ### December 29, 2026: test 10
 - Built from `b372539`, code 1010: thinking hand, in-app Report a Reply, honest calendar answers, plain slow answers, mouth to the end of speech, new support email and privacy text. Matching Play bundle built, not uploaded.
 
-**Test 10 feedback, December 29, 2026 (for test 11):** thinking hand waits 6 s instead of 2.5 s; his name followed by a pause no longer loses the question (`ScoutNameCall`); he keeps a recognized name between unclear looks (`ScoutWhoIsHere`). 853 unit tests pass.
+**Test 10 feedback, December 29, 2026 (for test 11):** thinking hand waits 6 s instead of 2.5 s; his name followed by a pause no longer loses the question (`ScoutNameCall`); he keeps a recognized name between unclear looks (`ScoutWhoIsHere`). unit tests pass.
