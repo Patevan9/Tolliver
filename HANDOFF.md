@@ -185,3 +185,6 @@ Patrick approved it for test 10, with a slightly higher thinking gaze (-20 to -3
 
 ## Test 10 so far
 Report a Reply inside the app, new support email, new privacy text, thinking hand. Build it only after Patrick's test 9 notes are in and fixed (version code 1010 or higher).
+
+## Thinking hand redesign: waiting for Patrick (December 29, 2026)
+Patrick rejected the forearm version: it looked like fingers growing from an arm. They want no arm at all, a full round palm, three curled fingers, index under the mouth, thumb by the cheek, whole hand visible. A new hand was modelled from scratch (`design/thinking_hand_v2_draft.py`) and a still picture sent. **Do not put it in the app, animate it or build test 10 until they approve the still.** The app still holds the rejected hand; it must be replaced or removed before test 10.
