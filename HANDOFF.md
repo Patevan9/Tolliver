@@ -215,7 +215,9 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 - brain-13, brain-14 and mend-13 still prove nothing: the emulator dies.
 - **Next:** Patrick tries test 10 (hand, story to the end, calendar, faces, heat). Then the Play steps in `Play_Store_Beta.md`. Next version code: 1011.
 
-## Parked idea: offline brain delivered by Google Play (Patrick asked, December 29, 2026)
+## Planned: offline brain delivered by Google Play (Patrick, December 29, 2026)
+- This was Patrick's plan from the start (see Play Asset Delivery in `MAIN BUILD PATH - ACTIVE.md`). They cannot keep the brain on GitHub forever.
 - Google's "Play for On-device AI" (beta) delivers model files as AI packs: up to 1.5 GB per pack, 4 GB per app, downloaded at install, right after it, or on demand. The 1.12 GB brain would fit in one pack.
 - For: no GitHub dependency, Google handles the download. Against: beta library, works only for installs from Play (test APKs still need GitHub), and the brain has to be part of every upload. Not confirmed that it suits a GGUF file.
-- Suggested after the closed beta, before public launch. Not approved to build. Keep the GitHub `model-v1` release either way.
+- Suggested after the closed beta, before public launch. Design and approval still needed. Keep the GitHub `model-v1` release until Play delivery is proven.
+- Brain upgrades: memories, people and settings live in their own databases, so a new brain file does not touch them. Today a new brain means an app update with a new file name, size and SHA-256, then one download. Two gaps to close first: nothing removes the old brain file (about 1.1 GB), and he cannot think offline while the new one downloads.
