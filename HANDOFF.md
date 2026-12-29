@@ -180,11 +180,14 @@ Patrick approved it for test 10, with a slightly higher thinking gaze (-20 to -3
 - `ScoutThinkingHand` (pure, tested) decides when; `ScoutFaceView` draws one picture, `drawable-nodpi/thinking_hand.webp`, made by `design/thinking_hand.py`. `MainActivity` is unchanged, so listening, speaking and face recognition cannot be affected.
 - Up after 2.5 s of thinking in 0.7 s, down in 0.45 s, before the 0.65 s pause he already takes. It also lowers whenever he talks, such as the "still thinking" line.
 - While he rests in the pose the face now draws at about 30 frames a second instead of the full screen rate, so a long think should cost less than before.
-- Second round (Patrick, December 29): about 30% smaller so every finger and the palm show on the folded screen, with a rounded wrist and a tapered forearm that leaves the bottom of the screen. No fade. Drawn and checked at both Fold screen shapes.
 - Not measured on a phone yet: battery, heat, and the look on the real screens.
 
 ## Test 10 so far
 Report a Reply inside the app, new support email, new privacy text, thinking hand. Build it only after Patrick's test 9 notes are in and fixed (version code 1010 or higher).
 
-## Thinking hand redesign: waiting for Patrick (December 29, 2026)
-Patrick rejected the forearm version: it looked like fingers growing from an arm. They want no arm at all, a full round palm, three curled fingers, index under the mouth, thumb by the cheek, whole hand visible. A new hand was modelled from scratch (`design/thinking_hand_v2_draft.py`) and a still picture sent. **Do not put it in the app, animate it or build test 10 until they approve the still.** The app still holds the rejected hand; it must be replaced or removed before test 10.
+## Thinking hand: approved and in the code (December 29, 2026)
+- Patrick approved the still of the new hand, then asked for it 15-20% larger. It is in the code at 17% larger: full round palm, three curled fingers, index under the mouth, thumb by the cheek, no arm. This replaces every earlier hand; do not bring back the forearm.
+- On the folded screen a sliver of the palm passes the bottom edge. Patrick chose that. On the unfolded screen the whole hand shows.
+- Rise, lower and wait times, and every other expression, are unchanged. 819 unit tests pass. Drawn by the real code at both Fold screen shapes, looking left and right.
+- Not checked on a phone yet: battery, heat, and the look on the real screens.
+- **Next:** Patrick's test 9 notes (faces, heat), fix those, then build test 10 once.

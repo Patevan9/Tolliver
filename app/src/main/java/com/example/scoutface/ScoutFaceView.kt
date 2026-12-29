@@ -717,11 +717,11 @@ class ScoutFaceView @JvmOverloads constructor(
     private val BODY_LEAN_DEGREES = 3.2f
     // During a nod the eyes stay on the person while the head moves around them.
     private val NOD_EYE_HOLD = 34f
-    // Size of the hand picture in face units, and where the mouth falls in it. Small enough
-    // that every finger shows above the edge of a folded phone's low, wide screen; the forearm
-    // is long enough to reach the bottom of an unfolded, nearly square one.
+    // Size of the hand picture in face units, and where the mouth falls in it. On a folded
+    // phone's low, wide screen a little of the palm may pass the bottom edge; the owner chose
+    // that so the gesture is easy to see.
     private val HAND_WIDTH  = 600f
-    private val HAND_HEIGHT = 980f
+    private val HAND_HEIGHT = 640f
     private val HAND_LEFT   = 330f
     private val HAND_TOP    = 60f
     private val HAND_RAISE  = 36f
