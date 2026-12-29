@@ -50,6 +50,18 @@ object ScoutArrivalLatch {
  * wording/thresholds, all of which stay exactly as they were.
  */
 object ScoutReturnGreetingGate {
+
+    /** Away this long, a few minutes, and coming back earns a "welcome back". */
+    const val GONE_MS = 3L * 60_000L
+
+    private const val WELCOME_WITHIN_MS = 45_000L
+
+    /**
+     * A welcome only makes sense on arrival. Dropped once they have been back a while, or have
+     * already started talking to him.
+     */
+    fun isTooLate(returnedAtMs: Long, nowMs: Long, lastUserTurnMs: Long): Boolean =
+        nowMs - returnedAtMs > WELCOME_WITHIN_MS || lastUserTurnMs >= returnedAtMs
     fun isStabilizing(genuineAbsenceMarked: Boolean, returnStabilizingSinceMs: Long): Boolean =
         genuineAbsenceMarked && returnStabilizingSinceMs != 0L
 }

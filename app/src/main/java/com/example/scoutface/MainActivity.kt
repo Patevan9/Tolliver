@@ -979,7 +979,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** How much longer, past the tolerance above, an absence must continue before
      *  it's confirmed genuine -- worth a "welcome back" on return. */
-    private val MIN_GENUINE_ABSENCE_MS = 10L * 60_000L // ~10 min
+    private val MIN_GENUINE_ABSENCE_MS = ScoutReturnGreetingGate.GONE_MS
 
     /** How long a face must be continuously visible again, after a genuine
      *  absence, before Scout actually speaks. Its own named constant even though
@@ -7674,11 +7674,25 @@ Respond only with $scoutName's next reply.
     // every frame regardless of state), but stays throttled the same way so it
     // doesn't re-evaluate/re-log every single frame while blocked.
     private var lastReturnGreetingCheckMs = 0L
+    private val RETURN_GREETING_CHECK_MS = 2_000L
+
+    // This absence/return cycle is fully resolved -- ready to detect the next one.
+    private fun finishReturn() {
+        candidateAbsenceLogged = false
+        genuineAbsenceMarked = false
+        returnStabilizingSinceMs = 0L
+    }
 
     private fun maybeMakeReturnGreeting() {
         val now = System.currentTimeMillis()
-        if (now - lastReturnGreetingCheckMs < PRESENCE_CHECK_INTERVAL_MS) return
+        if (now - lastReturnGreetingCheckMs < RETURN_GREETING_CHECK_MS) return
         lastReturnGreetingCheckMs = now
+
+        if (ScoutReturnGreetingGate.isTooLate(returnStabilizingSinceMs, now, conversationState.lastUserTurnAt)) {
+            logPresenceDebug("Return greeting dropped: the moment has passed")
+            finishReturn()
+            return
+        }
 
         val blockReason = when {
             isSpeaking -> "speaking"
@@ -7711,7 +7725,7 @@ Respond only with $scoutName's next reply.
         // every other case: no current embedding, no PeopleDb match, a
         // margin-rejected match, or a score below the stricter bar.
         val freshMatch = lastFaceEmbedding?.let { peopleDb.findBestMatchNameWithScore(it) }
-        val speakableName = ScoutGreetingIdentity.resolveSpeakableName(
+        val speakableName = whoIsHere.nameToSay(now) ?: ScoutGreetingIdentity.resolveSpeakableName(
             matchedName = freshMatch?.first,
             matchScore = freshMatch?.second,
             confidenceThreshold = CONFIDENT_EMBED_THRESHOLD
@@ -7723,10 +7737,8 @@ Respond only with $scoutName's next reply.
         }
         faceView.pleasedBeat()
         respond(greeting, isPresenceInitiated = true)
-        // This absence/return cycle is fully resolved -- ready to detect the next one.
-        candidateAbsenceLogged = false
-        genuineAbsenceMarked = false
-        returnStabilizingSinceMs = 0L
+
+        finishReturn()
     }
 
     // =======================

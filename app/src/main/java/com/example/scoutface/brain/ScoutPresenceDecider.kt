@@ -340,13 +340,12 @@ class ScoutPresenceDecider(
     // the camera itself) -- by the time canMakeReturnGreeting() is even called,
     // a real absence and a stable return have already been confirmed. This
     // function only applies the same mode/setting/cooldown gates every presence
-    // moment respects, reusing lastPresenceRemarkMs -- the same shared clock
-    // canMakeIdleSilenceRemark() uses -- so the two moments can't stack close
-    // together.
+    // moment respects, and stamps lastPresenceRemarkMs so his idle remarks
+    // do not follow close behind it.
     // =======================
 
     /** Minimum time between return greetings specifically. */
-    private val RETURN_GREETING_CATEGORY_COOLDOWN_MS = 30L * 60L * 1_000L // 30 min
+    private val RETURN_GREETING_CATEGORY_COOLDOWN_MS = 10L * 60L * 1_000L // 10 min
 
     private var lastReturnGreetingMs = 0L
 
@@ -367,10 +366,7 @@ class ScoutPresenceDecider(
         }
 
         val now = System.currentTimeMillis()
-        if (now - lastPresenceRemarkMs < PRESENCE_GLOBAL_COOLDOWN_MS) {
-            logIdleDebug("Return greeting blocked: global presence cooldown")
-            return false
-        }
+        // Not held back by his other remarks: somebody coming in is a reason to speak.
         if (now - lastReturnGreetingMs < RETURN_GREETING_CATEGORY_COOLDOWN_MS) {
             logIdleDebug("Return greeting blocked: return-greeting category cooldown")
             return false

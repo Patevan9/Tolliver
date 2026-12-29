@@ -52,7 +52,8 @@ class VoiceBank(private val prefs: SharedPreferences) {
             "PRESENCE_RETURN_GREETING" -> listOf(
                 "Welcome back.",
                 "Good to see you again.",
-                "Welcome back. Good to have you around again."
+                "Welcome back. Good to have you around again.",
+                "There you are. Welcome back."
             )
             // Return-greeting personalization -- spoken only when MainActivity's
             // fresh PeopleDb lookup for the current frame clears the stricter
@@ -66,7 +67,8 @@ class VoiceBank(private val prefs: SharedPreferences) {
             "PRESENCE_RETURN_GREETING_NAMED" -> listOf(
                 "Hey {name}, good to see you again.",
                 "Welcome back, {name}.",
-                "{name}, it's good to see you again."
+                "{name}, it's good to see you again.",
+                "There you are, {name}. Welcome back."
             )
             "COMPANION_ENVIRONMENT" -> listOf(
                 "It's nice hearing everyone together.",

@@ -310,3 +310,19 @@ class ScoutCompanionMomentsWiringTest {
         assertFalse(ScoutCompanionMemoryEligibility.isCompanionMemoryEligible("NAME"))
     }
 }
+
+class ScoutReturnWelcomeTest {
+    @Test fun `welcome comes on arrival or not at all`() {
+        assertFalse(ScoutReturnGreetingGate.isTooLate(100_000, 103_000, 50_000))
+        assertFalse(ScoutReturnGreetingGate.isTooLate(100_000, 145_000, 0))
+        assertTrue(ScoutReturnGreetingGate.isTooLate(100_000, 145_001, 0))
+    }
+
+    @Test fun `no welcome once they are already talking to him`() {
+        assertTrue(ScoutReturnGreetingGate.isTooLate(100_000, 104_000, 102_000))
+    }
+
+    @Test fun `three minutes away counts`() {
+        assertTrue(ScoutReturnGreetingGate.GONE_MS == 180_000L)
+    }
+}
