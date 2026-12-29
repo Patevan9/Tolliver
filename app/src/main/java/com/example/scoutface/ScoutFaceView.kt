@@ -2211,7 +2211,8 @@ class ScoutFaceView @JvmOverloads constructor(
                 movingUncertain || movingAttentive || movingPleasedMouth || movingUncertainMouth ||
                 movingListenBias ||
                 abs(listenAmount - (if (vHearing) 1f else if (vListening) 0.35f else 0f)) > 0.02f ||
-                abs(vLookTargetX - lookX) > 7f || abs(vLookTargetY - lookY) > 7f ||
+                abs((if (vThinking) thinkGazeX else vLookTargetX) - lookX) > 7f ||
+                abs((if (vThinking) thinkGazeY else vLookTargetY) - lookY) > 7f ||
                 abs(lookVX) > 0.5f || abs(lookVY) > 0.5f ||
                 abs(headTurnStep - headTurn) > 0.02f || abs(headTiltStep - headTilt) > 0.02f
 
