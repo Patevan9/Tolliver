@@ -3,6 +3,7 @@ package com.example.scoutface
 import android.content.ContentUris
 import android.content.Context
 import android.provider.CalendarContract
+import com.example.scoutface.brain.ScoutCalendarDay
 import java.util.Calendar
 
 data class CalendarEvent(
@@ -30,18 +31,25 @@ class CalendarReader(private val context: Context) {
             context, android.Manifest.permission.READ_CALENDAR
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** True when the last look failed, so an empty list must not be spoken as a free day. */
+    var lastReadFailed = false
+        private set
+
     fun eventsBetween(startMs: Long, endMs: Long): List<CalendarEvent> {
+        lastReadFailed = true
         if (!hasPermission()) return emptyList()
         val out = mutableListOf<CalendarEvent>()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().apply {
-            ContentUris.appendId(this, startMs)
-            ContentUris.appendId(this, endMs)
+            // A day wider each way: all-day events are stored in UTC, and are sorted out below.
+            ContentUris.appendId(this, startMs - DAY_MS)
+            ContentUris.appendId(this, endMs + DAY_MS)
         }.build()
         try {
             context.contentResolver.query(
                 uri, projection, null, null,
                 "${CalendarContract.Instances.BEGIN} ASC"
             )?.use { cursor ->
+                lastReadFailed = false
                 while (cursor.moveToNext()) {
                     out.add(
                         CalendarEvent(
@@ -54,9 +62,12 @@ class CalendarReader(private val context: Context) {
                 }
             }
         } catch (_: Exception) {
-            // Provider missing, malformed, or access revoked mid-query — treat as no events.
+            // Provider missing, malformed, or access revoked mid-query.
+            lastReadFailed = true
         }
         return out
+            .filter { ScoutCalendarDay.overlaps(it.startMs, it.endMs, it.allDay, startMs, endMs) }
+            .sortedBy { ScoutCalendarDay.localMs(it.startMs, it.allDay) }
     }
 
     fun eventsToday(): List<CalendarEvent> = dayRange(0).let { eventsBetween(it.first, it.second) }
@@ -92,6 +103,8 @@ class CalendarReader(private val context: Context) {
         return eventsBetween(now, cal.timeInMillis)
             .firstOrNull { it.title.contains(term, ignoreCase = true) }
     }
+
+    private companion object { const val DAY_MS = 86_400_000L }
 
     private fun startOfToday(): Long {
         val cal = Calendar.getInstance()

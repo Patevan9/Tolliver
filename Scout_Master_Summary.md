@@ -1515,3 +1515,6 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 - Patrick rejected a version with a forearm ("fingers growing directly out of an arm"). A new hand was modelled from scratch in `design/thinking_hand.py`: round palm, three curled fingers, index beneath his mouth, thumb by his cheek, no arm. Patrick approved the still, then asked for it 15-20% larger; it is 17% larger.
 - His face now draws calmly while the hand rests; before, it drew at full speed for the whole thought.
 - For test 10. No APK built yet.
+
+### December 29, 2026: honest calendar answers
+- He said "nothing" when a Google Task was due, because Android shares only events. He now says he can't see tasks or reminders, says so when the calendar can't be read, and puts all-day events on the right day. For test 10.

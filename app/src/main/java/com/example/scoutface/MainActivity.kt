@@ -77,6 +77,7 @@ import com.example.scoutface.brain.ScoutMemoryGate
 import com.example.scoutface.brain.TeachExtractor
 import com.example.scoutface.brain.ScoutEntityResolver
 import com.example.scoutface.brain.CalendarFollowupMatcher
+import com.example.scoutface.brain.ScoutCalendarDay
 import com.example.scoutface.brain.CalendarFollowupTopic
 import com.example.scoutface.brain.PendingCalendarFollowup
 import com.example.scoutface.brain.DateOwnerMatch
@@ -6333,6 +6334,11 @@ Respond only with $scoutName's next reply.
             }
         }
 
+        if (calendarReader.lastReadFailed) {
+            respond("I couldn't read the calendar just now.")
+            return
+        }
+
         respond(singleEvent?.let { appendCalendarFollowupIfWarranted(it, out) } ?: out)
 
     }
@@ -6381,6 +6387,10 @@ Respond only with $scoutName's next reply.
 
     }
 
+    // Android shares calendar events only. Tasks and reminders shown inside a calendar app
+    // (a pill at noon, say) are invisible here, so "nothing" is never said without this.
+    private val EVENTS_ONLY = "I can only see events, though, not tasks or reminders."
+
     // Arbitrary-date lookup ("am I free on July 10th") -- phrased as a free/busy answer
     // when the question was framed that way, otherwise as a plain listing like the
     // today/tomorrow/this-week variants.
@@ -6389,32 +6399,32 @@ Respond only with $scoutName's next reply.
         val label = dateFmt.format(Date(date.timeInMillis))
         if (events.isEmpty()) {
             return if (isFreeBusyPhrasing) {
-                "You're free on $label — nothing on the calendar."
+                "You look free on $label. $EVENTS_ONLY"
             } else {
-                "You don't have anything on the calendar on $label."
+                "I don't see any events on $label. $EVENTS_ONLY"
             }
         }
         val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
         val parts = events.take(5).map { e ->
             if (e.allDay) e.title else "${e.title} at ${timeFmt.format(Date(e.startMs))}"
         }
-        val prefix = if (isFreeBusyPhrasing) "You're not free on $label — you have" else "Here's what's on the calendar for $label:"
+        val prefix = if (isFreeBusyPhrasing) "You're not free on $label — you have" else "Here are the events on the calendar for $label:"
         return "$prefix ${parts.joinToString(". ")}."
     }
 
     // Only title, start/end time, and all-day status are ever spoken — no description,
     // attendees, or location, matching what CalendarReader reads from the provider.
     private fun describeCalendarEvents(events: List<CalendarEvent>, whenLabel: String): String {
-        if (events.isEmpty()) return "You don't have anything on the calendar $whenLabel."
+        if (events.isEmpty()) return "I don't see any events on the calendar $whenLabel. $EVENTS_ONLY"
         val fmt = SimpleDateFormat("h:mm a", Locale.US)
         val parts = events.take(5).map { e ->
             if (e.allDay) e.title else "${e.title} at ${fmt.format(Date(e.startMs))}"
         }
-        return "Here's what's on the calendar $whenLabel: ${parts.joinToString(". ")}."
+        return "Here are the events on the calendar $whenLabel: ${parts.joinToString(". ")}."
     }
 
     private fun describeNextCalendarEvent(event: CalendarEvent?, timeOnly: Boolean): String {
-        if (event == null) return "I don't see anything coming up on your calendar."
+        if (event == null) return "I don't see any events coming up on your calendar. $EVENTS_ONLY"
         val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
         val fullFmt = SimpleDateFormat("h:mm a 'on' EEEE, MMMM d", Locale.US)
         return when {
@@ -6425,10 +6435,10 @@ Respond only with $scoutName's next reply.
     }
 
     private fun describeCalendarTitleMatch(event: CalendarEvent?, keyword: String): String {
-        if (event == null) return "I don't see anything about $keyword on your calendar."
+        if (event == null) return "I don't see an event about $keyword on your calendar. $EVENTS_ONLY"
         return if (event.allDay) {
             val dateFmt = SimpleDateFormat("EEEE, MMMM d", Locale.US)
-            "${event.title} is on ${dateFmt.format(Date(event.startMs))}."
+            "${event.title} is on ${dateFmt.format(Date(ScoutCalendarDay.localMs(event.startMs, true)))}."
         } else {
             val fullFmt = SimpleDateFormat("h:mm a 'on' EEEE, MMMM d", Locale.US)
             "${event.title} is at ${fullFmt.format(Date(event.startMs))}."

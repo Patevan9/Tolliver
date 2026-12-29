@@ -191,3 +191,9 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 - Rise, lower and wait times, and every other expression, are unchanged. 819 unit tests pass. Drawn by the real code at both Fold screen shapes, looking left and right.
 - Not checked on a phone yet: battery, heat, and the look on the real screens.
 - **Next:** Patrick's test 9 notes (faces, heat), fix those, then build test 10 once.
+
+## Calendar answers (December 29, 2026, for test 10)
+- Test 9 feedback: he said nothing was on the calendar, but a Google **Task** was. Android shares events only; tasks and reminders are not in its calendar store. Reading Google Tasks would need a Google sign-in and is a new data connection: not built, needs Patrick's approval, after the beta.
+- Fixed: an empty answer now says he sees events only, not tasks or reminders. A failed read is no longer spoken as a free day. All-day events no longer land a day early (`ScoutCalendarDay`, 5 tests). 824 unit tests pass.
+- Not checked on a phone with a real calendar yet.
+- Patrick likes the final hand. Still waiting on test 9 notes for faces and heat.

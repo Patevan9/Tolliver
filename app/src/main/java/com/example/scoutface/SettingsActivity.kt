@@ -344,7 +344,7 @@ class SettingsActivity : AppCompatActivity() {
 
         body.addView(sectionLabel("CALENDAR"))
         body.addView(cardGroup(
-            toggleRow("Calendar Awareness", "Let Tolliver answer questions about your calendar (read-only)",
+            toggleRow("Calendar Awareness", "Let Tolliver answer questions about calendar events (read-only). He can't see tasks or reminders.",
                 memPrefs.getBoolean("calendar_awareness_enabled", false) &&
                     ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
             ) { on -> onCalendarToggleChanged(on) }
@@ -413,7 +413,7 @@ class SettingsActivity : AppCompatActivity() {
         if (!askedBefore || shouldShowRationale) {
             AlertDialog.Builder(this)
                 .setTitle("Calendar Access")
-                .setMessage("Tolliver will look up your calendar to answer questions like \"what's on my calendar today.\" He can only read events — he can never create, change, or delete anything.")
+                .setMessage("Tolliver will look up your calendar to answer questions like \"what's on my calendar today.\" He can only read events, not tasks or reminders, and he can never create, change, or delete anything.")
                 .setPositiveButton("Continue") { _, _ ->
                     scoutPrefs.edit().putBoolean("calendar_permission_asked_before", true).apply()
                     calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
