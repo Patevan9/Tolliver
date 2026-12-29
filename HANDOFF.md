@@ -207,3 +207,10 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
   1. The mouth follows word reports from the phone's voice. When those stopped early (or came as one long phrase) the mouth stayed shut. Now long words keep moving (`ScoutWordBeats`), and a silence over 1.2 s after the last movement, while he is still talking, hands over to the general talking movement at the same size. Normal pauses still close the mouth.
   2. Any speech over 45 s was called stuck: mouth stopped and listening reopened while he talked. Now only when the voice engine itself has stopped (`ScoutStuckSpeech`), or after 5 minutes.
 - Reproduced with the real face code: before, 0% movement once word reports stopped; after, 100%. 836 unit tests pass. Not seen on a phone yet.
+
+## Test 10 sent (December 29, 2026)
+- `Tolliver-New-test-10.apk`, version code 1010, from commit `b372539`, trial key, SHA-256 `349ffc96dd8716cd4f1975e5d6ebeb5771a38dff0c49ad04aa4df6a9b7dd2ffe`. 836 unit tests pass; update smoke test passed on the same code. Same permissions, libraries and assets as test 9.
+- Matching Google Play bundle 1010 (`com.scoutface.scout`) built and READY in `check_play_bundle.sh`. Not uploaded, not sent. If test 10 needs another fix, rebuild it with a higher code.
+- Reset on Android 13: the emulator died before the reset step on this commit; rerun started. It passed on the commit before, and reset code did not change.
+- brain-13, brain-14 and mend-13 still prove nothing: the emulator dies.
+- **Next:** Patrick tries test 10 (hand, story to the end, calendar, faces, heat). Then the Play steps in `Play_Store_Beta.md`. Next version code: 1011.

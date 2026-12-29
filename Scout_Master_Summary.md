@@ -1524,3 +1524,6 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 
 ### December 29, 2026: his mouth keeps moving until he finishes talking
 - The mouth no longer stops when the phone's voice stops reporting words, and answers over 45 seconds are no longer cut off as "stuck". For test 10.
+
+### December 29, 2026: test 10
+- Built from `b372539`, code 1010: thinking hand, in-app Report a Reply, honest calendar answers, plain slow answers, mouth to the end of speech, new support email and privacy text. Matching Play bundle built, not uploaded.
