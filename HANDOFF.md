@@ -201,3 +201,9 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 ## "And about your earlier question" (December 29, 2026, for test 10)
 - Test 9 feedback: slow answers always began that way. After about 5 seconds he says "Let me think about that."; an answer arriving while he said it was treated as if another conversation had come between.
 - Fixed: after his own thinking words the answer follows plainly. The line stays only when something else really was said in between. Two tests cover it; 825 unit tests pass. Not heard on a phone yet.
+
+## Mouth stopping before he finishes talking (December 29, 2026, for test 10)
+- Test 9 feedback. Two causes found in the code; which one the phone hit is not proven:
+  1. The mouth follows word reports from the phone's voice. When those stopped early (or came as one long phrase) the mouth stayed shut. Now long words keep moving (`ScoutWordBeats`), and a silence over 1.2 s after the last movement, while he is still talking, hands over to the general talking movement at the same size. Normal pauses still close the mouth.
+  2. Any speech over 45 s was called stuck: mouth stopped and listening reopened while he talked. Now only when the voice engine itself has stopped (`ScoutStuckSpeech`), or after 5 minutes.
+- Reproduced with the real face code: before, 0% movement once word reports stopped; after, 100%. 836 unit tests pass. Not seen on a phone yet.

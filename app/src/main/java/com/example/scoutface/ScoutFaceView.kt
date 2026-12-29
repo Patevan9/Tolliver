@@ -12,6 +12,7 @@ import com.example.scoutface.brain.ScoutExpressionPose
 import com.example.scoutface.brain.ScoutExpressionPriority
 import com.example.scoutface.brain.ScoutHeadTurn
 import com.example.scoutface.brain.ScoutSpeechRangeMouth
+import com.example.scoutface.brain.ScoutWordBeats
 import com.example.scoutface.brain.ScoutThinkingHand
 import kotlin.math.abs
 import kotlin.math.exp
@@ -63,6 +64,7 @@ class ScoutFaceView @JvmOverloads constructor(
                 // resetFace(), ever clears it back to false.
                 speechRangeImpulse      = 0f
                 speechRangeEstablished  = false
+                wordBeats.reset()
             }
             requestActiveFrame()
         }
@@ -148,6 +150,7 @@ class ScoutFaceView @JvmOverloads constructor(
             rangeChars, SPEECH_RANGE_PULSE_MIN, SPEECH_RANGE_PULSE_MAX, SPEECH_RANGE_CHARS_NORMALIZER
         )
         speechRangeImpulse = max(speechRangeImpulse, magnitude)
+        wordBeats.onWord(rangeChars)
         speechRangeEstablished = true
         body.onWord(System.currentTimeMillis())
         requestActiveFrame()
@@ -597,6 +600,10 @@ class ScoutFaceView @JvmOverloads constructor(
     // reasoning.
     private var speechRangeImpulse     = 0f
     private var speechRangeEstablished = false
+    // Carries the mouth through long words, and notices when the engine stops reporting words
+    // before he has finished talking.
+    private val wordBeats = ScoutWordBeats()
+    private val SPEECH_RANGE_BEAT = 0.34f
     // Character-length-to-magnitude mapping range -- deliberately similar in
     // overall scale to the existing synthetic fallback's own 0f..0.42f
     // target ceiling (see updateLife()'s speaking else-branch below), so the
@@ -2072,7 +2079,11 @@ class ScoutFaceView @JvmOverloads constructor(
             speechRangeImpulse += (0f - speechRangeImpulse) *
                     smoothAlpha(dtMs, SPEECH_RANGE_DECAY_TAU_MS)
 
-            if (ScoutSpeechRangeMouth.isRangeDriven(speechRangeEstablished)) {
+            if (wordBeats.update(dtMs)) speechRangeImpulse = max(speechRangeImpulse, SPEECH_RANGE_BEAT)
+
+            // An ordinary pause closes the mouth. Only a silence longer than that, while he is
+            // still talking, hands over to the synthetic movement until the next word arrives.
+            if (ScoutSpeechRangeMouth.isRangeDriven(speechRangeEstablished) && !wordBeats.engineWentQuiet) {
                 // Real speech-timed path: at least one onRangeStart() event
                 // has been seen for the current dispatch -- this path now
                 // owns the mouth exclusively for the REST of that dispatch
@@ -2103,7 +2114,9 @@ class ScoutFaceView @JvmOverloads constructor(
                 val wave   = (sin(speechPhase.toDouble()) * 0.5 + 0.5).toFloat()
                 val burst  = (sin(speechPhase.toDouble() * 2.618) * 0.5 + 0.5).toFloat()
                 val jitter = Random.nextFloat() * 0.08f
-                val target = (wave * 0.20f + burst * 0.11f + jitter + 0.05f).coerceIn(0f, 0.42f)
+                // Taking over partway through: match how wide the reported words were opening it.
+                val size = if (speechRangeEstablished) 0.55f else 1f
+                val target = (wave * 0.20f + burst * 0.11f + jitter + 0.05f).coerceIn(0f, 0.42f) * size
                 mouthOpen += (target - mouthOpen) * smoothAlpha(dtMs, 42f)
             }
         } else {

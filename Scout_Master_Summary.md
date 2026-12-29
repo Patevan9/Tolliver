@@ -1521,3 +1521,6 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 
 ### December 29, 2026: slow answers start plainly
 - Answers that only waited for his own "Let me think about that." no longer begin "And about your earlier question". For test 10.
+
+### December 29, 2026: his mouth keeps moving until he finishes talking
+- The mouth no longer stops when the phone's voice stops reporting words, and answers over 45 seconds are no longer cut off as "stuck". For test 10.

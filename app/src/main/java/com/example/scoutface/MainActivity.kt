@@ -78,6 +78,7 @@ import com.example.scoutface.brain.TeachExtractor
 import com.example.scoutface.brain.ScoutEntityResolver
 import com.example.scoutface.brain.CalendarFollowupMatcher
 import com.example.scoutface.brain.ScoutCalendarDay
+import com.example.scoutface.brain.ScoutStuckSpeech
 import com.example.scoutface.brain.CalendarFollowupTopic
 import com.example.scoutface.brain.PendingCalendarFollowup
 import com.example.scoutface.brain.DateOwnerMatch
@@ -714,6 +715,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // is killed by Android). If isSpeaking stays true longer than this, force-clear it.
     private var speakingStartedMs = 0L
     private val MAX_SPEAKING_DURATION_MS = 45_000L
+    private val MAX_SPEAKING_ABSOLUTE_MS = 300_000L
 
     // Guards against TinyLlama hanging with no reply. If isThinking stays true longer
     // than this without Scout speaking, force-clear so the mic restarts.
@@ -4324,7 +4326,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             // If TTS silently failed (engine killed, etc.) and never fired onDone/onError,
             // isSpeaking stays true forever. Detect and force-clear after MAX_SPEAKING_DURATION_MS.
-            if (isSpeaking && speakingStartedMs > 0L && now - speakingStartedMs > MAX_SPEAKING_DURATION_MS) {
+            // A long answer the engine is still speaking is left alone.
+            if (isSpeaking && now - speakingStartedMs > MAX_SPEAKING_DURATION_MS && ScoutStuckSpeech.isStuck(
+                    speakingStartedMs, now,
+                    engineStillSpeaking = try { tts.isSpeaking } catch (_: Exception) { false },
+                    normalMaxMs = MAX_SPEAKING_DURATION_MS, absoluteMaxMs = MAX_SPEAKING_ABSOLUTE_MS
+                )) {
                 journalDb.add("isSpeaking watchdog: TTS stuck for ${(now - speakingStartedMs)/1000}s — force clearing.")
                 isSpeaking = false
                 speakingStartedMs = 0L
