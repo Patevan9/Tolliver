@@ -168,9 +168,9 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 - The business name is **Lippy Tech Labs**: Patrick makes more than robotics. `lippyroboticslabs.com` is their own domain, bought before the name changed. It is correct; do not "fix" it.
 - A separate Claude session handles the website. Do not edit the site from here. It needs `privacy.html` and `terms.html` from this repo, and the privacy page's final address goes into Play Console.
 
-## Report a Reply must stay inside the app (approved, December 29, 2026)
-- Google Play wants AI replies reportable without leaving the app. Today's version hands over to the email app. Must be fixed before submission; goes into test 10.
-- Patrick approved: reports go to a Google Form in the lippytechlabs account, only when the tester taps Send. Waiting for the form's pre-filled link (it holds the field numbers).
-- Flow: pick reply, pick reason, editable preview, Send or Cancel, then "Report sent" or "try again". Send only reason, reply text, optional note, app version. Never names, faces, memories or other conversation.
-- Form fields: Reason, What Tolliver said, Anything to add, App version. No sign-in, no email collection.
-- With it: update `LegalText.kt`, `privacy.html` and the Data safety answers. The website should wait for that `privacy.html`. Test a real submission, including offline and a closed form, before calling it done.
+## Report a Reply now stays inside the app (December 29, 2026)
+- Google Play wants AI replies reportable without leaving the app. Patrick approved a Google Form in the lippytechlabs account. Code: `ReplyReportSender`, `ScoutReplyReport`, `previewReplyReport` in `SettingsActivity`. Reaches the phone with test 10.
+- Sends only reason, reply, optional note and app version, after an editable preview and a tap on Send.
+- Success means Google's page says "response has been recorded". So in the form: do not delete or re-add questions, and leave the confirmation message alone.
+- Tested: real sends worked with the app's own code. Offline and a missing form count as not sent. A closed form is not tested.
+- `privacy.html`, `LegalText.kt` (dated December 29) and the Data safety answers match. The website needs this new `privacy.html`; earlier copies are out of date.

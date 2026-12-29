@@ -1506,3 +1506,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Package ID confirmed, December 28, 2026:** The Play Console draft is `com.scoutface.scout`. The Play build was corrected from the earlier guess. Patrick asked for fewer APKs: batch fixes and be sure first.
 
 **Support email changed, December 28, 2026:** now `lippytechlabs@gmail.com` everywhere in the app, privacy page, terms and store text. Older entries above show the previous address.
+
+**Report a Reply stays in the app, December 29, 2026:** The owner approved sending reports to their own private Google Form, only after an editable preview and a tap on Send. Privacy policy and Data safety answers updated to match.

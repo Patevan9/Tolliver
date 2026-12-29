@@ -173,10 +173,6 @@ if [ "$PART" = brain ]; then
   check "face screen is in front" "front | grep -q '\.MainActivity'"
 fi
 
-if [ "$PART" = reset ]; then
-# Reset Memory, through the real buttons in Settings.
-check "new version installs" "adb install -g '$NEW' | grep -q Success"
-"$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null &
 tap() {
   local xy
   for n in 1 2 3 4 5 6; do
@@ -207,6 +203,32 @@ print("LOST|"+base64.b64encode(b.getvalue()).decode())
 PY
   return 1
 }
+if [ "$PART" = report ]; then
+# Report a Reply, through the real buttons, without ever leaving the app. The internet is
+# off, so nothing can reach the real form; sending must then fail honestly.
+check "new version installs" "adb install -g '$NEW' | grep -q Success"
+onboard_start; sleep 16; adb shell am force-stop $PKG
+adb shell "run-as $PKG sqlite3 databases/scout_convo.db \"INSERT INTO conversation_log(role,text,created_at) VALUES('scout','A test reply',1),('user','My private words',2);\""
+adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 3
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
+adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
+seen() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/seen.xml"; grep -oE ' text="[^"]+"' "$OUT/seen.xml" | sed 's/^/TXT| /'; }
+tap "Privacy &amp; Data" && tap "Report a Reply"; seen | tee "$OUT/list.txt"
+check "his reply is listed, not the person's words" "grep -q 'A test reply' '$OUT/list.txt' && ! grep -q 'My private words' '$OUT/list.txt'"
+tap "A test reply" && tap "Something else"; seen | tee "$OUT/preview.txt"; shot 9_preview
+check "preview shows what will be sent" "grep -q 'A test reply' '$OUT/preview.txt' && grep -qi 'Send report' '$OUT/preview.txt'"
+check "internet is off" "! adb shell ping -c1 -W3 8.8.8.8 | grep -q ' 0% packet loss'"
+adb shell input keyevent KEYCODE_BACK; sleep 1; seen > "$OUT/back.txt"
+grep -qi 'Send report' "$OUT/back.txt" || { tap "Report a Reply" && tap "A test reply" && tap "Something else"; }
+tap "Send report"; sleep 6; seen | tee "$OUT/failed.txt"
+check "a failed send says so and keeps the text" "grep -qi 'Try again' '$OUT/failed.txt' && grep -q 'A test reply' '$OUT/failed.txt'"
+check "never left the app" "front | grep -q '$PKG/.SettingsActivity'"
+fi
+
+if [ "$PART" = reset ]; then
+# Reset Memory, through the real buttons in Settings.
+check "new version installs" "adb install -g '$NEW' | grep -q Success"
+"$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null &
 onboard_start; sleep 16
 adb shell am force-stop $PKG
 db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('scout','name','Buddy',1.0,'user_setting',1,1,1),('test_friend','favorite_color','teal',1.0,'spoken_teach',1,1,1);"

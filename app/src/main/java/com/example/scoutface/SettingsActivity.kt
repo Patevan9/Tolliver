@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.text.InputFilter
 import android.text.InputType
 import android.view.GestureDetector
 import android.view.Gravity
@@ -25,6 +26,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.example.scoutface.brain.ScoutReplyReport
 import kotlin.math.abs
 
 class SettingsActivity : AppCompatActivity() {
@@ -467,8 +469,8 @@ class SettingsActivity : AppCompatActivity() {
         return root
     }
 
-    // Google Play requires a way to report what an AI says from inside the app. Nothing is
-    // sent until the person sees the finished email and sends it themselves.
+    // Google Play requires a way to report what an AI says without leaving the app. Nothing is
+    // sent until the person has seen, and can edit, exactly what goes, and taps Send.
     private fun reportReply() {
         val replies = try {
             ConversationDb(this).use { it.getRecentReplies(8) }
@@ -480,7 +482,7 @@ class SettingsActivity : AppCompatActivity() {
                 val reasons = arrayOf("Hurtful or offensive", "Unsafe advice", "Sexual content", "Made something up", "Private information", "Something else")
                 AlertDialog.Builder(this)
                     .setTitle("What was wrong?")
-                    .setItems(reasons) { _, r -> sendReplyReport(replies[i], reasons[r]) }
+                    .setItems(reasons) { _, r -> previewReplyReport(replies[i], reasons[r]) }
                     .setNegativeButton("Cancel", null)
                     .show()
             }
@@ -488,18 +490,69 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun sendReplyReport(reply: String, reason: String) {
-        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-            putExtra(Intent.EXTRA_EMAIL, arrayOf("lippytechlabs@gmail.com"))
-            putExtra(Intent.EXTRA_SUBJECT, "Tolliver reply report: $reason")
-            putExtra(Intent.EXTRA_TEXT, "Reason: $reason\n\nWhat Tolliver said:\n$reply\n\nVersion ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n\nAdd anything else here (optional):\n")
+    private fun previewReplyReport(reply: String, reason: String) {
+        fun box(text: String, hintText: String, rows: Int) = EditText(this).apply {
+            setText(text)
+            hint = hintText
+            textSize = 16f
+            minLines = rows
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(ScoutReplyReport.MAX_CHARS))
         }
-        try { startActivity(mail) } catch (_: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle("No email app found")
-                .setMessage("Please write to lippytechlabs@gmail.com and tell us what Tolliver said.")
-                .setPositiveButton("Close", null)
-                .show()
+        fun label(text: String) = TextView(this).apply { this.text = text; textSize = 16f; setPadding(0, dp(10), 0, 0) }
+
+        val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        val replyBox = box(reply.take(ScoutReplyReport.MAX_CHARS), "What Tolliver said", 2)
+        val noteBox = box("", "Anything to add (optional)", 1)
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(4), dp(24), dp(4))
+            addView(label("Only what you see here is sent to Tolliver's maker, through Google Forms. Remove anything private first."))
+            addView(label("Reason: $reason"))
+            addView(replyBox)
+            addView(noteBox)
+            addView(label("App version: $version"))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Send this report?")
+            .setView(ScrollView(this).apply { addView(form) })
+            .setPositiveButton("Send report", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.show()
+
+        // Set here so the box stays open, with its text, if sending fails.
+        val send = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        send.setOnClickListener {
+            val report = ScoutReplyReport(reason, replyBox.text.toString(), noteBox.text.toString(), version)
+            if (report.reply.isBlank() && report.note.isBlank()) { toast("There is nothing to send."); return@setOnClickListener }
+            send.isEnabled = false
+            send.text = "Sending…"
+            dialog.setCancelable(false)
+            // Once it is on its way it cannot be called back, so do not offer Cancel.
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+            Thread {
+                val sent = ReplyReportSender.send(report)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (sent) {
+                        dialog.dismiss()
+                        AlertDialog.Builder(this).setTitle("Report sent")
+                            .setMessage("Thank you. This helps make Tolliver better.")
+                            .setPositiveButton("Close", null).show()
+                    } else {
+                        send.isEnabled = true
+                        send.text = "Try again"
+                        dialog.setCancelable(true)
+                        dialog.setCanceledOnTouchOutside(false)
+                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                        Toast.makeText(this, "We couldn't confirm it was sent. Check your internet and try again.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.start()
         }
     }
 

@@ -11,11 +11,11 @@ import android.content.Context
 object LegalText {
 
     const val PRIVACY_POLICY =
-        "Tolliver · Lippy Tech Labs (Patrick Evan Lippy)\nEffective date: December 28, 2026\n\n" +
+        "Tolliver · Lippy Tech Labs (Patrick Evan Lippy)\nEffective date: December 29, 2026\n\n" +
 
         "THE SHORT VERSION\n" +
-        "Tolliver lives on your phone. We have no servers and we never receive your " +
-        "conversations, memories, pictures or face data. There are no accounts, ads or " +
+        "Tolliver lives on your phone. We have no servers. We never receive your conversations, memories, pictures or " +
+        "face data, unless you choose to send us something. There are no accounts, ads or " +
         "tracking. Some features you choose to use do contact other companies, listed below.\n\n" +
 
         "WHAT STAYS ON YOUR PHONE\n" +
@@ -60,8 +60,13 @@ object LegalText {
         "vision tools may send Google technical usage information, but not your pictures.\n\n" +
 
         "WHEN YOU SHARE SOMETHING\n" +
-        "Memory exports, diagnostic reports and reply reports are sent only when you choose " +
-        "to send them, to the person or app you pick. If you email us, we use your message " +
+        "Memory exports and diagnostic reports are sent only when you choose to send " +
+        "them, to the person or app you pick. If you report a reply, you first see and " +
+        "can edit what will be sent: the reason, the reply, your note and the app " +
+        "version. It goes to us through Google Forms, only when you tap Send, without " +
+        "your name or email address. Google handles it under its own privacy policy, and " +
+        "we use it only to fix and improve Tolliver. Reports are not linked to you, so to " +
+        "have one deleted, email us and tell us what it said. If you email us, we use your message " +
         "only to help you and fix problems. Ask us to delete it at any time.\n\n" +
 
         "CHILDREN\n" +
