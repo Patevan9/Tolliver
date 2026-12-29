@@ -174,12 +174,15 @@ if [ "$PART" = brain ]; then
 fi
 
 tap() {
-  local xy
+  local xy want
   for n in 1 2 3 4 5 6; do
     # Removed first: a failed dump must not leave the previous screen to be tapped.
     adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > "$OUT/dump.txt" 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
-    xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+    # The emulator's own home screen sometimes freezes and covers ours. Only that one is
+    # closed: a freeze in our app must still fail the test.
+    want="$1"; grep -q "Pixel Launcher isn.t responding" "$OUT/ui.xml" && { say "INFO closing the emulator's own frozen home screen pop-up"; want=Wait; }
+    xy=$(python3 - "$want" "$OUT/ui.xml" <<'PY'
 import re,sys
 for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
     t=re.search(r' text="([^"]*)"',n); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
@@ -188,7 +191,7 @@ for n in re.findall(r"<node [^>]*>", open(sys.argv[2]).read()):
         if y2>y1: print((x1+x2)//2,(y1+y2)//2); break
 PY
 )
-    [ -n "$xy" ] && { say "INFO tapping $1 at $xy"; adb shell input tap $xy; sleep 3; return 0; }
+    [ -n "$xy" ] && { say "INFO tapping $want at $xy"; adb shell input tap $xy; sleep 3; [ "$want" = "$1" ] && return 0; continue; }
     # Half-way up the real screen, whatever its size (the emulator's is only 640x320).
     read -r W H < <(python3 -c "import sys; from PIL import Image; print(*Image.open(sys.argv[1]).size)" "$OUT/8_settings.png")
     adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*40/100)) 500; sleep 2
@@ -208,7 +211,9 @@ if [ "$PART" = report ]; then
 # off, so nothing can reach the real form; sending must then fail honestly.
 check "new version installs" "adb install -g '$NEW' | grep -q Success"
 onboard_start; sleep 16; adb shell am force-stop $PKG
-adb shell "run-as $PKG sqlite3 databases/scout_convo.db \"INSERT INTO conversation_log(role,text,created_at) VALUES('scout','A test reply',1),('user','My private words',2);\""
+# The chat file is only made when first used, so make it the way the app does.
+adb shell "run-as $PKG sqlite3 databases/scout_convo.db \"CREATE TABLE IF NOT EXISTS conversation_log (id INTEGER PRIMARY KEY, role TEXT, text TEXT, created_at INTEGER); INSERT INTO conversation_log(role,text,created_at) VALUES('scout','A test reply',1),('user','My private words',2); PRAGMA user_version=2;\""
+check "practice reply was saved" "adb shell \"run-as $PKG sqlite3 databases/scout_convo.db 'SELECT text FROM conversation_log;'\" | grep -q 'A test reply'"
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 3
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
 adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
