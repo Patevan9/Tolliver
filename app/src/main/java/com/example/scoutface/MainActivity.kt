@@ -569,8 +569,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var lastMeaningfulResponseMs = 0L
     private val REPEAT_CACHE_TTL_MS = 4L * 60L * 1_000L
 
-    private var pendingBrainSource = ""
-
     private val MIC_RESUME_COOLDOWN_MS = 650L
 
     private val LISTEN_RESTART_DELAY_MS = 150L
@@ -5220,13 +5218,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             lastMeaningfulResponseMs = System.currentTimeMillis()
         }
 
-        // Show which brain answered — helpful during testing
-        val src = pendingBrainSource
-        if (src.isNotBlank()) {
-            pendingBrainSource = ""
-            android.widget.Toast.makeText(this, src, android.widget.Toast.LENGTH_SHORT).show()
-        }
-
     }
 
     // pendingAiAnswer lifecycle fix. Called from the same two places as
@@ -5553,7 +5544,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     geminiGenerationId = busyBrainState.currentGenerationId()
                 }
             },
-            onAnswered = { diagLog.logNetwork(DiagLog.NetworkArea.GEMINI, true); pendingBrainSource = "Gemini (online)" },
+            onAnswered = { diagLog.logNetwork(DiagLog.NetworkArea.GEMINI, true) },
             onFailed   = { diagLog.logNetwork(DiagLog.NetworkArea.GEMINI, false); tryTinyLlamaOrFallback(qNorm) },
             // Capability-integrity backstop -- Gemini is fact-blind (and
             // vision-blind: its system prompt carries no scene/face data) and
@@ -6067,7 +6058,6 @@ Respond only with $scoutName's next reply.
                 val genMs = System.currentTimeMillis() - llamaGenStart
                 if (!reply.isNullOrBlank()) {
                     diagLog.logLlama(DiagLog.LlamaEvent.GENERATION_DONE, genMs)
-                    pendingBrainSource = "Local AI (offline)"
                     // Capability-integrity backstop -- same reasoning as the
                     // Gemini deliverResult above, applied after the existing
                     // identity-leak cleanup rather than instead of it.

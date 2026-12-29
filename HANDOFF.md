@@ -233,3 +233,6 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 - 856 unit tests pass. Matching Play bundle 1011 checks READY; not uploaded. Update smoke test passed on `b1acad8`; for `7c78f75` it was still queued when sent.
 - Contains: hand after 6 s, bare name heard, remembers who is there, welcome back after 3 minutes. None of the four confirmed on a phone yet.
 - Next: Patrick's test 11 notes, then the Play Console steps. Next version code 1012.
+
+## Test 11 feedback (for test 12, version code 1012)
+- Patrick asked to remove the small pop-up after answers that named the brain ("Gemini (online)", "Local AI (offline)"). Removed. The two pop-ups about erased memory and a broken voice stay. Which brain answered is still in the diagnostic log.

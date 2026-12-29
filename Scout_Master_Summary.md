@@ -1533,3 +1533,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Welcome back, December 29, 2026 (for test 11):** 3 minutes away instead of 10, no longer blocked by his other remarks, and never said late.
 
 **Test 11 sent, December 29, 2026:** built from `7c78f75`, versionCode 1011, 856 unit tests pass.
+
+**Brain name pop-up removed, December 29, 2026 (for test 12):** he no longer shows which AI answered.
