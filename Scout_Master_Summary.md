@@ -1531,3 +1531,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 10 feedback, December 29, 2026 (for test 11):** thinking hand waits 6 s instead of 2.5 s; his name followed by a pause no longer loses the question (`ScoutNameCall`); he keeps a recognized name between unclear looks (`ScoutWhoIsHere`). 853 unit tests pass.
 
 **Welcome back, December 29, 2026 (for test 11):** 3 minutes away instead of 10, no longer blocked by his other remarks, and never said late.
+
+**Test 11 sent, December 29, 2026:** built from `7c78f75`, versionCode 1011, 856 unit tests pass.
