@@ -242,3 +242,8 @@ Patrick approved writing down the plan in `After_Beta_Plan.md`: renovate step by
 
 ## Closed test started (December 29, 2026)
 Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_Store_Beta.md`. Next: Patrick checks "Latest releases and bundles", uploads, updates the privacy page. Next version code 1013.
+
+## Play Console status (December 29, 2026)
+- Patrick checked: no file has ever been uploaded for Tolliver, so bundle 1012 and its upload key can be used as they are. ChatGPT is helping them through the Console steps.
+- Live Terms page is from July 8: `https://lippyroboticslabs.com/lippyrobotics.github.io/terms.html`. Two paragraphs to change (Gemini only; free beta, then trial and one-time price), date December 28 to match the terms in the app. Text given to Patrick for Website Claude. The app needs no change.
+- The December 29 privacy page is on the website's draft branch, waiting for Patrick to say "publish" to Website Claude.
