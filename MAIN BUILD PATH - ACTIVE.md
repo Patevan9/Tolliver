@@ -1,4 +1,4 @@
-Last updated: December 28, 2026
+Last updated: December 29, 2026
 Based on branch: `claude/youthful-ride-y8pb92` (Finish Mode, not merged to `main`)
 Status: Current Priorities, In Progress and Next Recommended Tasks updated December 27,
 2026. Current Blockers and the rest of Parked Ideas were not re-checked in this pass.
@@ -12,7 +12,7 @@ What's actually being worked on right now. Completed work is removed from this d
 
 ## Current Priorities
 
-1. **Closed beta on Google Play.** Test 9 feedback from the Fold, publish the privacy page, upload. See `Play_Store_Beta.md`.
+1. **Closed beta on Google Play.** Test 11 feedback from the Fold, publish the privacy page, upload. See `Play_Store_Beta.md`.
 2. **Stability on real phones:** heat, battery, voice, face recognition.
 
 ---
@@ -34,6 +34,8 @@ What's actually being worked on right now. Completed work is removed from this d
 ---
 
 ## Parked Ideas
+
+- **After the beta:** see `After_Beta_Plan.md` (split up `MainActivity`, swappable brain, Google Play delivery, Spanish).
 
 Deliberately not being worked on right now, either by explicit hold or because they depend on something else landing first:
 

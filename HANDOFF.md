@@ -236,3 +236,6 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 
 ## Test 11 feedback (for test 12, version code 1012)
 - Patrick asked to remove the small pop-up after answers that named the brain ("Gemini (online)", "Local AI (offline)"). Removed. The two pop-ups about erased memory and a broken voice stay. Which brain answered is still in the diagnostic log.
+
+## After the beta
+Patrick approved writing down the plan in `After_Beta_Plan.md`: renovate step by step, no rebuild. Not started, and not to start before the beta is done and they say so.

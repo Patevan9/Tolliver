@@ -1535,3 +1535,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 11 sent, December 29, 2026:** built from `7c78f75`, versionCode 1011, 856 unit tests pass.
 
 **Brain name pop-up removed, December 29, 2026 (for test 12):** he no longer shows which AI answered.
+
+**After-beta plan written, December 29, 2026:** `After_Beta_Plan.md`. Renovate, not rebuild.
