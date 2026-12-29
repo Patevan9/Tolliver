@@ -55,7 +55,7 @@ Needs changing before review:
 ## App content answers (draft; Patrick checks and submits)
 - **Ads:** no. **Login needed:** no. **In-app purchases:** no (beta).
 - **Target age:** 18 and over. Gemini keys are for adults, and it avoids the children's app rules.
-- **AI-generated content:** yes, a chatbot. Reporting: Settings > Privacy & Data > Report a Reply.
+- **AI-generated content:** yes, a chatbot. Reporting: Settings > Privacy & Data > Report a Reply. **Not ready:** it opens the email app, and must send from inside Tolliver before submission (see `HANDOFF.md`).
 - **Health / financial / government / news:** no.
 - **Data safety:** data is collected or shared: yes, because some leaves the phone.
   - Approximate location: weather, optional, sent to the National Weather Service.

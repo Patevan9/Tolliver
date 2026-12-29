@@ -167,3 +167,10 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 ## Names and website (owner, December 29, 2026)
 - The business name is **Lippy Tech Labs**: Patrick makes more than robotics. `lippyroboticslabs.com` is their own domain, bought before the name changed. It is correct; do not "fix" it.
 - A separate Claude session handles the website. Do not edit the site from here. It needs `privacy.html` and `terms.html` from this repo, and the privacy page's final address goes into Play Console.
+
+## Report a Reply must stay inside the app (approved, December 29, 2026)
+- Google Play wants AI replies reportable without leaving the app. Today's version hands over to the email app. Must be fixed before submission; goes into test 10.
+- Patrick approved: reports go to a Google Form in the lippytechlabs account, only when the tester taps Send. Waiting for the form's pre-filled link (it holds the field numbers).
+- Flow: pick reply, pick reason, editable preview, Send or Cancel, then "Report sent" or "try again". Send only reason, reply text, optional note, app version. Never names, faces, memories or other conversation.
+- Form fields: Reason, What Tolliver said, Anything to add, App version. No sign-in, no email collection.
+- With it: update `LegalText.kt`, `privacy.html` and the Data safety answers. The website should wait for that `privacy.html`. Test a real submission, including offline and a closed form, before calling it done.
