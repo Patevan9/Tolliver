@@ -214,6 +214,8 @@ onboard_start; sleep 16; adb shell am force-stop $PKG
 # The chat file is only made when first used, so make it the way the app does.
 adb shell "run-as $PKG sqlite3 databases/scout_convo.db \"CREATE TABLE IF NOT EXISTS conversation_log (id INTEGER PRIMARY KEY, role TEXT, text TEXT, created_at INTEGER); INSERT INTO conversation_log(role,text,created_at) VALUES('scout','A test reply',1),('user','My private words',2); PRAGMA user_version=2;\""
 check "practice reply was saved" "adb shell \"run-as $PKG sqlite3 databases/scout_convo.db 'SELECT text FROM conversation_log;'\" | grep -q 'A test reply'"
+# Room for the whole dialog, as on a real phone; the emulator is only 640x320.
+adb shell wm size 720x1280; adb shell wm density 160
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 3
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
 adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
