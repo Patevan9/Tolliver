@@ -12,6 +12,7 @@ import com.example.scoutface.brain.ScoutExpressionPose
 import com.example.scoutface.brain.ScoutExpressionPriority
 import com.example.scoutface.brain.ScoutHeadTurn
 import com.example.scoutface.brain.ScoutSpeechRangeMouth
+import com.example.scoutface.brain.ScoutThinkingHand
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -79,7 +80,7 @@ class ScoutFaceView @JvmOverloads constructor(
         if (vPersonPresent != p) { vPersonPresent = p; requestActiveFrame() }
     }
     fun setThinking(s: Boolean) = setOnUiThread {
-        if (vThinking != s) { vThinking = s; requestActiveFrame() }
+        if (vThinking != s) { vThinking = s; if (s) loadHand(); requestActiveFrame() }
     }
     fun setDownloading(s: Boolean) = setOnUiThread {
         if (vDownloading != s) { vDownloading = s; requestActiveFrame() }
@@ -287,6 +288,7 @@ class ScoutFaceView @JvmOverloads constructor(
         thinkGlanceSideX  = 0f
         nextThinkGlanceAt = 0L
         thinkEndedAt      = 0L
+        thinkingHand.reset()
         vergenceSmooth = 0f
 
         // FIX 1: reset listening bias smoother
@@ -665,6 +667,23 @@ class ScoutFaceView @JvmOverloads constructor(
     private var thinkAmount = 0f
     private var gazeShiftSeen = false
 
+    // One small picture of a hand (made by design/thinking_hand.py). It is read in the
+    // background the first time he thinks, well before it is needed; until it is there,
+    // or if it cannot be read, he simply thinks without it.
+    private val thinkingHand = ScoutThinkingHand()
+    @Volatile private var handPicture: Bitmap? = null
+    private var handLoading = false
+
+    private fun loadHand() {
+        if (handLoading) return
+        handLoading = true
+        Thread {
+            handPicture = try {
+                BitmapFactory.decodeResource(resources, R.drawable.thinking_hand)
+            } catch (_: Throwable) { null }
+        }.start()
+    }
+
     // Secondary blink motion: face dips + brows relax when a blink fires
     private var blinkDipY      = 0f
     private var blinkBrowRelax = 0f
@@ -698,6 +717,12 @@ class ScoutFaceView @JvmOverloads constructor(
     private val BODY_LEAN_DEGREES = 3.2f
     // During a nod the eyes stay on the person while the head moves around them.
     private val NOD_EYE_HOLD = 34f
+    // The hand picture is square; these say how big it is and where the mouth falls in it.
+    private val HAND_SIZE  = 795f
+    private val HAND_LEFT  = 426f
+    private val HAND_TOP   = 85f
+    private val HAND_RAISE = 46f
+    private val HAND_HIDE  = 60f
 
     // ======================================================
     //  COLORS
@@ -791,6 +816,7 @@ class ScoutFaceView @JvmOverloads constructor(
         strokeWidth = 10f
         strokeCap = Paint.Cap.ROUND
     }
+    private val pHand = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val pTongue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = C_TONGUE
         style = Paint.Style.FILL
@@ -959,7 +985,10 @@ class ScoutFaceView @JvmOverloads constructor(
             drawEye(c, rightGeom, blinkR, lidDroopR + thinkLidSmooth + tiltLid, lowerR, now, currentPose.upperLidClosureDeltaR)
             drawBrow(c, rightGeom, side = 1)
         }
-        turned(c, faceCx, faceCy, 0f, ScoutHeadTurn.MOUTH_FORWARD, ScoutHeadTurn.MOUTH_TILT_FORWARD) { drawMouth(c, faceCx, faceCy + 282f) }
+        turned(c, faceCx, faceCy, 0f, ScoutHeadTurn.MOUTH_FORWARD, ScoutHeadTurn.MOUTH_TILT_FORWARD) {
+            drawMouth(c, faceCx, faceCy + 282f)
+            drawThinkingHand(c, faceCx, faceCy + 282f)
+        }
         c.restore()
         drawStatusDot(c, now)
     }
@@ -1385,12 +1414,30 @@ class ScoutFaceView @JvmOverloads constructor(
     // One mouth shape for everything. Closed, it is a single warm smile curve; as
     // it opens, the lower lip drops away from that same curve, so talking reads as
     // talking *while smiling* and never pops between two different mouths.
+    private fun drawThinkingHand(c: Canvas, mouthX: Float, mouthY: Float) {
+        if (!thinkingHand.isVisible) return
+        val picture = handPicture ?: return
+        // From just below the real bottom edge, which is lower on a nearly square screen.
+        val scale = min(width / VW, height / VH)
+        val screenBottom = VH * 0.5f + height * 0.5f / scale
+        val y = mouthY - HAND_RAISE + (screenBottom - mouthY + HAND_HIDE) * (1f - thinkingHand.up)
+        c.save()
+        c.translate(mouthX, y)
+        if (thinkingHand.mirrored) c.scale(-1f, 1f)
+        tmpRect.set(-HAND_LEFT, -HAND_TOP, HAND_SIZE - HAND_LEFT, HAND_SIZE - HAND_TOP)
+        c.drawBitmap(picture, null, tmpRect, pHand)
+        c.restore()
+    }
+
     private fun drawMouth(c: Canvas, cx: Float, cy: Float) {
         val open = mouthOpen.coerceIn(0f, 1f)
         val pleased   = mouthExpressionOwner == ScoutExpressionLayer.PLEASED
         val uncertain = mouthExpressionOwner == ScoutExpressionLayer.UNCERTAIN
 
         // + raises a corner, - drops it.
+        // Thinking: a small, nearly level mouth drawn a little to the side he glances to.
+        val ponder = thinkAmount * (1f - open)
+        val side = if (thinkGazeX < 0f) -1f else 1f
         val cornerL = when {
             uncertain -> -currentPose.mouthCornerL
             pleased   -> currentPose.mouthCornerL
@@ -1400,17 +1447,18 @@ class ScoutFaceView @JvmOverloads constructor(
             uncertain -> -currentPose.mouthCornerR
             pleased   -> currentPose.mouthCornerR
             else      -> 0f
-        } + currentPose.mouthOpenBiasR + thinkAmount * 5f
+        } + currentPose.mouthOpenBiasR + ponder * 7f
 
         // A smile widens and deepens the curve; uncertainty flattens it.
         val smile = if (uncertain) 0f else (cornerL + cornerR) * 0.5f
         val halfW = (96f - 22f * thinkAmount) + smile * 2.4f - 6f * open
-        val restDepth = 34f - 18f * thinkAmount
+        val restDepth = 34f - 18f * thinkAmount - 9f * ponder
         val depth = (restDepth + smile * 1.5f - if (uncertain) currentPose.mouthCornerL * 2f else 0f)
             .coerceAtLeast(6f)
 
-        val leftX  = cx - halfW
-        val rightX = cx + halfW
+        val shift  = side * 12f * ponder * min(1f, abs(thinkGazeX) / 20f)
+        val leftX  = cx - halfW + shift
+        val rightX = cx + halfW + shift
         val leftY  = cy - depth * 0.5f - cornerL
         val rightY = cy - depth * 0.5f - cornerR
         val curveY = cy + depth * 0.5f
@@ -1419,7 +1467,7 @@ class ScoutFaceView @JvmOverloads constructor(
         tmpPath.moveTo(leftX, leftY)
         if (open <= 0.04f) {
             // quadTo reaches only halfway to its control point, hence the doubled depth.
-            tmpPath.quadTo(cx, curveY + depth, rightX, rightY)
+            tmpPath.quadTo(cx + shift * 2f, curveY + depth, rightX, rightY)
             pMouthLine.strokeWidth = 12f
             c.drawPath(tmpPath, pMouthLine)
             return
@@ -1614,7 +1662,7 @@ class ScoutFaceView @JvmOverloads constructor(
         // Micro-drift: slow organic wandering around the upper-left-or-right anchor while thinking
         val thinkMicroX = if (thinkGlanceActive) sin(now / 1400.0).toFloat() * 6f else 0f
         val thinkMicroY = if (thinkGlanceActive) cos(now / 1100.0).toFloat() * 4f else 0f
-        val thinkGazeTargetY = if (thinkGlanceActive) -20f + thinkMicroY else 0f
+        val thinkGazeTargetY = if (thinkGlanceActive) -32f + thinkMicroY else 0f
         val thinkGazeTargetX = if (thinkGlanceActive) thinkGlanceSideX + thinkMicroX else 0f
         // Reconnect snap: fast tau for ~400ms after thinking ends so eyes return to user visibly
         val reconnecting = !vThinking && thinkEndedAt > 0L && (now - thinkEndedAt) < 400L
@@ -1891,6 +1939,7 @@ class ScoutFaceView @JvmOverloads constructor(
         val listenTarget = if (vHearing) 1f else if (vListening) 0.35f else 0f
         listenAmount += (listenTarget - listenAmount) * smoothAlpha(dtMs, if (listenTarget > listenAmount) 260f else 700f)
         thinkAmount += ((if (vThinking) 1f else 0f) - thinkAmount) * smoothAlpha(dtMs, 240f)
+        thinkingHand.update(dtMs, vThinking, vSpeaking, lookingLeft = thinkGlanceSideX < 0f)
 
         val targetX = if (vDownloading) {
             0f
@@ -2094,7 +2143,7 @@ class ScoutFaceView @JvmOverloads constructor(
     }
 
     private fun scheduleNextFrame(now: Long) {
-        val movingBody     = body.isMoving || vHearing || thinkAmount > 0.01f ||
+        val movingBody     = body.isMoving || vHearing || thinkAmount > 0.01f || thinkingHand.isVisible ||
                 abs(listenAmount - (if (vHearing) 1f else if (vListening) 0.35f else 0f)) > 0.01f
         val movingGaze     = movingBody || abs(vLookTargetX - lookX) > 0.6f || abs(vLookTargetY - lookY) > 0.6f
         val movingSpring   = abs(lookVX) > 0.1f || abs(lookVY) > 0.1f
@@ -2154,10 +2203,13 @@ class ScoutFaceView @JvmOverloads constructor(
         // like this with the microphone open, and drawing it at the screen's full rate (120 Hz
         // on a Fold) costs heat and battery for no visible gain. Anything the eye can follow
         // still gets every frame.
-        val quick = vSpeaking || vThinking || vDownloading || blinking || waveActive ||
+        // The same goes for a long think: once his pose has settled, only his slow wandering
+        // gaze is left, and the phone needs its strength for the answer.
+        val settlingThought = abs(thinkAmount - (if (vThinking) 1f else 0f)) > 0.02f
+        val quick = vSpeaking || vDownloading || settlingThought || thinkingHand.isMoving || blinking || waveActive ||
                 body.isMoving || movingMouth || movingNotice || movingPleased ||
                 movingUncertain || movingAttentive || movingPleasedMouth || movingUncertainMouth ||
-                thinkAmount > 0.01f || movingListenBias ||
+                movingListenBias ||
                 abs(listenAmount - (if (vHearing) 1f else if (vListening) 0.35f else 0f)) > 0.02f ||
                 abs(vLookTargetX - lookX) > 7f || abs(vLookTargetY - lookY) > 7f ||
                 abs(lookVX) > 0.5f || abs(lookVY) > 0.5f ||

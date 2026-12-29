@@ -1,7 +1,7 @@
 import numpy as np
 from PIL import Image, ImageFilter
 # Original hand, modelled as soft 3-D shapes. Units: his face units; mouth centre = (0,0).
-W,H,OX,OY,SS=560,1100,300,60,1.5
+W,H,OX,OY,SS=560,560,300,60,2.5
 w,h=int(W*SS),int(H*SS)
 X,Y=np.meshgrid((np.arange(w)+.5)/SS-OX,(np.arange(h)+.5)/SS-OY); X=X.astype('f4');Y=Y.astype('f4')
 def cap(x,y,z,a,b,ra,rb):
@@ -38,6 +38,10 @@ rgba=np.dstack([np.clip(col,0,255),hit*255.]).astype('u1')
 # spread colour under the edge so shrinking leaves no dark fringe
 im=Image.fromarray(rgba); a=im.split()[3].filter(ImageFilter.GaussianBlur(.7)); base=Image.new('RGB',im.size,(92,115,136)); base.paste(im.convert('RGB'),mask=im.split()[3]); base.putalpha(a)
 im=base.resize((W,H),Image.LANCZOS)
+# The wrist melts softly into his face instead of ending in a hard arm.
+f=np.clip((490-(np.arange(H)-OY))/120,0,1); f=f*f*(3-2*f); f=Image.fromarray((np.repeat(f[:,None],W,1)*255).astype('u1'))
+from PIL import ImageChops
+def fade(m): return ImageChops.multiply(m,f)
 sh=Image.new('RGBA',(W,H),(18,27,38,0)); sh.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(20)).point(lambda v:int(v*.5)))
-o=Image.new('RGBA',(W,H),(18,27,38,0)); o.alpha_composite(sh.transform(sh.size,Image.AFFINE,(1,0,-8,0,1,-14))); o.alpha_composite(im); o.save('hand.png'); print(o.size)
-p=Image.new('RGB',(W,520),(68,88,106)); p.paste(o,mask=o.split()[3]); p.save('hand_look.png')
+o=Image.new('RGBA',(W,H),(18,27,38,0)); o.alpha_composite(sh.transform(sh.size,Image.AFFINE,(1,0,-8,0,1,-14))); o.alpha_composite(im)
+o.putalpha(fade(o.split()[3])); import sys; o.resize((840,840),Image.LANCZOS).save(sys.argv[1],quality=90,method=6)

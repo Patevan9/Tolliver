@@ -1508,3 +1508,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Support email changed, December 28, 2026:** now `lippytechlabs@gmail.com` everywhere in the app, privacy page, terms and store text. Older entries above show the previous address.
 
 **Report a Reply stays in the app, December 29, 2026:** The owner approved sending reports to their own private Google Form, only after an editable preview and a tap on Send. Privacy policy and Data safety answers updated to match.
+
+**Thinking hand, December 29, 2026:** Approved by the owner. When an answer takes over 2.5 seconds, a rounded slate-blue hand rests under his mouth, and lowers before he speaks. Waiting for test 10.

@@ -175,10 +175,12 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 - Tested: real sends worked with the app's own code. Offline and a missing form count as not sent. A closed form is not tested.
 - `privacy.html`, `LegalText.kt` (dated December 29) and the Data safety answers match. The website needs this new `privacy.html`; earlier copies are out of date.
 
-## Idea under review: thinking hand (December 29, 2026)
-Patrick asked for a chin-resting hand while he thinks, only after 2 to 3 seconds. Investigated, preview sent, **not in the app; wait for Patrick's yes**.
-- Already there: glance up and aside, one raised brow, lean, small mouth, blinking (`setThinking`, `updateLife`). Only the hand is missing.
-- `faceView.setThinking()` already covers the whole wait, and an answer always turns it off before speech. So the hand can live entirely inside `ScoutFaceView`, with its own 2.5 s timer and no change to `MainActivity`, listening, speaking or face recognition.
-- Plan: one small picture (made by `design/thinking_hand.py`, our own shape), drawn under the mouth with the same turn and lean. Up in 0.7 s, down in 0.45 s. Speech already waits 0.65 s after thinking, so nothing is delayed. Mirror it with the side he looks to.
-- Decide: at 5 s he may say a filler line; keep the hand up but clear of the mouth. Reset it in `resetFace()`. Load the picture once, off the drawing path.
-- Check on the Fold: cost per frame, cover and inner screen. Risk is small, but it is new work on the face Patrick called "just right".
+## Thinking hand: approved and built (December 29, 2026)
+Patrick approved it for test 10, with a softer wrist, a slightly higher thinking gaze (-20 to -32) and a small level, slightly sideways mouth.
+- `ScoutThinkingHand` (pure, tested) decides when; `ScoutFaceView` draws one picture, `drawable-nodpi/thinking_hand.webp`, made by `design/thinking_hand.py`. `MainActivity` is unchanged, so listening, speaking and face recognition cannot be affected.
+- Up after 2.5 s of thinking in 0.7 s, down in 0.45 s, before the 0.65 s pause he already takes. It also lowers whenever he talks, such as the "still thinking" line.
+- While he rests in the pose the face now draws at about 30 frames a second instead of the full screen rate, so a long think should cost less than before.
+- Not measured on a phone yet: battery, heat, and the look on both Fold screens.
+
+## Test 10 so far
+Report a Reply inside the app, new support email, new privacy text, thinking hand. Build it only after Patrick's test 9 notes are in and fixed (version code 1010 or higher).
