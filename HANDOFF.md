@@ -214,3 +214,8 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 - Reset on Android 13: the emulator died before the reset step on this commit; rerun started. It passed on the commit before, and reset code did not change.
 - brain-13, brain-14 and mend-13 still prove nothing: the emulator dies.
 - **Next:** Patrick tries test 10 (hand, story to the end, calendar, faces, heat). Then the Play steps in `Play_Store_Beta.md`. Next version code: 1011.
+
+## Parked idea: offline brain delivered by Google Play (Patrick asked, December 29, 2026)
+- Google's "Play for On-device AI" (beta) delivers model files as AI packs: up to 1.5 GB per pack, 4 GB per app, downloaded at install, right after it, or on demand. The 1.12 GB brain would fit in one pack.
+- For: no GitHub dependency, Google handles the download. Against: beta library, works only for installs from Play (test APKs still need GitHub), and the brain has to be part of every upload. Not confirmed that it suits a GGUF file.
+- Suggested after the closed beta, before public launch. Not approved to build. Keep the GitHub `model-v1` release either way.
