@@ -176,11 +176,12 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 - `privacy.html`, `LegalText.kt` (dated December 29) and the Data safety answers match. The website needs this new `privacy.html`; earlier copies are out of date.
 
 ## Thinking hand: approved and built (December 29, 2026)
-Patrick approved it for test 10, with a softer wrist, a slightly higher thinking gaze (-20 to -32) and a small level, slightly sideways mouth.
+Patrick approved it for test 10, with a slightly higher thinking gaze (-20 to -32) and a small level, slightly sideways mouth.
 - `ScoutThinkingHand` (pure, tested) decides when; `ScoutFaceView` draws one picture, `drawable-nodpi/thinking_hand.webp`, made by `design/thinking_hand.py`. `MainActivity` is unchanged, so listening, speaking and face recognition cannot be affected.
 - Up after 2.5 s of thinking in 0.7 s, down in 0.45 s, before the 0.65 s pause he already takes. It also lowers whenever he talks, such as the "still thinking" line.
 - While he rests in the pose the face now draws at about 30 frames a second instead of the full screen rate, so a long think should cost less than before.
-- Not measured on a phone yet: battery, heat, and the look on both Fold screens.
+- Second round (Patrick, December 29): about 30% smaller so every finger and the palm show on the folded screen, with a rounded wrist and a tapered forearm that leaves the bottom of the screen. No fade. Drawn and checked at both Fold screen shapes.
+- Not measured on a phone yet: battery, heat, and the look on the real screens.
 
 ## Test 10 so far
 Report a Reply inside the app, new support email, new privacy text, thinking hand. Build it only after Patrick's test 9 notes are in and fixed (version code 1010 or higher).

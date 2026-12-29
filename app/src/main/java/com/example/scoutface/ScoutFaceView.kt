@@ -717,12 +717,15 @@ class ScoutFaceView @JvmOverloads constructor(
     private val BODY_LEAN_DEGREES = 3.2f
     // During a nod the eyes stay on the person while the head moves around them.
     private val NOD_EYE_HOLD = 34f
-    // The hand picture is square; these say how big it is and where the mouth falls in it.
-    private val HAND_SIZE  = 795f
-    private val HAND_LEFT  = 426f
-    private val HAND_TOP   = 85f
-    private val HAND_RAISE = 46f
-    private val HAND_HIDE  = 60f
+    // Size of the hand picture in face units, and where the mouth falls in it. Small enough
+    // that every finger shows above the edge of a folded phone's low, wide screen; the forearm
+    // is long enough to reach the bottom of an unfolded, nearly square one.
+    private val HAND_WIDTH  = 600f
+    private val HAND_HEIGHT = 980f
+    private val HAND_LEFT   = 330f
+    private val HAND_TOP    = 60f
+    private val HAND_RAISE  = 36f
+    private val HAND_HIDE   = 60f
 
     // ======================================================
     //  COLORS
@@ -1424,7 +1427,7 @@ class ScoutFaceView @JvmOverloads constructor(
         c.save()
         c.translate(mouthX, y)
         if (thinkingHand.mirrored) c.scale(-1f, 1f)
-        tmpRect.set(-HAND_LEFT, -HAND_TOP, HAND_SIZE - HAND_LEFT, HAND_SIZE - HAND_TOP)
+        tmpRect.set(-HAND_LEFT, -HAND_TOP, HAND_WIDTH - HAND_LEFT, HAND_HEIGHT - HAND_TOP)
         c.drawBitmap(picture, null, tmpRect, pHand)
         c.restore()
     }
