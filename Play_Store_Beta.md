@@ -1,6 +1,6 @@
 # Tolliver on Google Play: closed beta
 
-Last updated: December 28, 2026. Nothing here has been uploaded or published. Publishing needs Patrick's approval.
+Last updated: December 29, 2026. Nothing here has been uploaded or published. Publishing needs Patrick's approval.
 
 ## Package ID: confirmed
 Play Console shows the Tolliver draft as **`com.scoutface.scout`** (Patrick's screenshot, December 28, 2026). The Play build now uses it. My earlier guess, `com.lippyrobotics.tolliver`, was wrong; bundles 1008 and 1009 carry it and must not be uploaded. People do not see this name in the app, only in the store web address.
@@ -24,13 +24,13 @@ Upload only when it prints READY. Choose Google-managed app signing (Play App Si
 A Tolliver draft exists, not submitted. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io.
 
 Needs changing before review:
-- The privacy page there (December 8) says conversations never leave the phone, lists OpenAI and Claude as if available, and says suitable for all ages. Replace it with `privacy.html`.
+- Privacy page: live at `https://lippyroboticslabs.com/lippyrobotics.github.io/privacy.html`, dated December 28. It needs the December 29 text (the "What is this?" and sharing paragraphs changed for Report a Reply). Put this exact address in the Console.
 - Audience: 18 and over is safer, because Gemini keys are for adults.
 - Check Data safety against the answers below.
 
 ## Play Console steps
 1. Open or create Tolliver: App, Free. (Google does not let a free app become paid later. The planned $19.99 unlock would be an in-app purchase, so Free is right.)
-2. Put `privacy.html` on lippyroboticslabs.com as `/tolliver/privacy.html` and give Google that link.
+2. Use the privacy address above.
 3. Fill in App content with the answers below, then the store listing.
 4. Testing > Closed testing: create a release, upload the bundle, add tester emails, send for review.
 5. If the Console asks for it: newer personal accounts need 12 testers opted in for 14 days in a row before a public launch. The Console says whether this applies.
@@ -75,3 +75,7 @@ Needs changing before review:
 - The bundle is for 64-bit ARM phones with Android 8 or later. The brain needs plenty of free memory; phones with little memory may struggle.
 - On large and unfolded screens Android 16 would normally ignore his sideways layout. We use Google's temporary opt-out, which ends when Android 17 (API 37) must be targeted.
 - Developer screens cannot be opened in the Play build: they are removed from its manifest. Their unused code is still inside.
+
+## First closed test upload: bundle 1012 (December 29, 2026)
+- Built from `883d487` (test 11 plus the AI-name pop-up removed). SHA-256 `e44be456dd88807b707eda2bebf4599f412af94ed619690991f067c1c6171a4f`, 90,225,842 bytes. 856 unit tests pass, checks READY, sent to Patrick in the chat. Patrick uploads it. The next upload must be 1013 or higher.
+- Google's rule, checked December 29: personal accounts made after November 13, 2023 need 12 testers opted in for 14 days in a row before production.

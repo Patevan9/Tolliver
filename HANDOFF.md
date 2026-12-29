@@ -239,3 +239,6 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 
 ## After the beta
 Patrick approved writing down the plan in `After_Beta_Plan.md`: renovate step by step, no rebuild. Not started, and not to start before the beta is done and they say so.
+
+## Closed test started (December 29, 2026)
+Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_Store_Beta.md`. Next: Patrick checks "Latest releases and bundles", uploads, updates the privacy page. Next version code 1013.
