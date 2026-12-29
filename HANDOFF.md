@@ -174,3 +174,11 @@ Do not make or send another APK for each change. Collect fixes, wait for Patrick
 - Success means Google's page says "response has been recorded". So in the form: do not delete or re-add questions, and leave the confirmation message alone.
 - Tested: real sends worked with the app's own code. Offline and a missing form count as not sent. A closed form is not tested.
 - `privacy.html`, `LegalText.kt` (dated December 29) and the Data safety answers match. The website needs this new `privacy.html`; earlier copies are out of date.
+
+## Idea under review: thinking hand (December 29, 2026)
+Patrick asked for a chin-resting hand while he thinks, only after 2 to 3 seconds. Investigated, preview sent, **not in the app; wait for Patrick's yes**.
+- Already there: glance up and aside, one raised brow, lean, small mouth, blinking (`setThinking`, `updateLife`). Only the hand is missing.
+- `faceView.setThinking()` already covers the whole wait, and an answer always turns it off before speech. So the hand can live entirely inside `ScoutFaceView`, with its own 2.5 s timer and no change to `MainActivity`, listening, speaking or face recognition.
+- Plan: one small picture (made by `design/thinking_hand.py`, our own shape), drawn under the mouth with the same turn and lean. Up in 0.7 s, down in 0.45 s. Speech already waits 0.65 s after thinking, so nothing is delayed. Mirror it with the side he looks to.
+- Decide: at 5 s he may say a filler line; keep the hand up but clear of the mouth. Reset it in `resetFace()`. Load the picture once, off the drawing path.
+- Check on the Fold: cost per frame, cover and inner screen. Risk is small, but it is new work on the face Patrick called "just right".
