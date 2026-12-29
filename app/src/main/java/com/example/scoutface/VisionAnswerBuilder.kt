@@ -202,6 +202,7 @@ class VisionAnswerBuilder(
         lastFaceCount: Int,
         lastFaceHashes: List<String>,
         lastSceneLabels: List<Pair<String, Float>>,
+        confirmedFaceName: String? = null,
         knownFaceName: String? = null,
         knownFaceNameScore: Float? = null,
         pendingIntroName: String? = null,
@@ -230,11 +231,12 @@ class VisionAnswerBuilder(
         // -> null, which every call site below already treats as "say it anonymously."
         val identityFresh = lastFaceIdentityUpdatedMs != 0L &&
             (now - lastFaceIdentityUpdatedMs) <= identityFreshnessMs
-        val safeKnownFaceName = if (identityFresh) {
+        val safeKnownFaceName = confirmedFaceName ?: if (identityFresh) {
             ScoutGreetingIdentity.resolveSpeakableName(knownFaceName, knownFaceNameScore, identityConfidenceThreshold)
         } else null
         val safeSecondaryFaceName = if (identityFresh) {
             ScoutGreetingIdentity.resolveSpeakableName(secondaryFaceName, secondaryFaceNameScore, identityConfidenceThreshold)
+                ?.takeUnless { it.equals(safeKnownFaceName, ignoreCase = true) }
         } else null
 
         val dogKnownName = truthDb.getFactValue(entityUserPrimary, FactKey.DOG_NAME)

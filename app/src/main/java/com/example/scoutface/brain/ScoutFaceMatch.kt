@@ -19,6 +19,9 @@ object ScoutFaceMatch {
     /** Sure enough to say a name out loud or learn a new picture of them. */
     const val SURE = 0.50f
 
+    /** Not sure alone, but enough when two looks in a row agree. See ScoutWhoIsHere. */
+    const val LIKELY = 0.45f
+
     private const val NORMAL_GAP_MS = 2_000L
     private const val LONGEST_GAP_MS = 6_000L
 

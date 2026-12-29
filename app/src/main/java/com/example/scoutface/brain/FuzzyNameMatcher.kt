@@ -60,6 +60,13 @@ object FuzzyNameMatcher {
         }
     }
 
+    /** Stricter than [matchesName]: at most one letter off, and exact for names under 7 letters. */
+    fun isAlmostExactly(word: String, configuredName: String): Boolean {
+        val name = normalizeName(configuredName)
+        if (name.isEmpty()) return false
+        return levenshtein(word, name) <= if (name.length > SHORT_NAME_MAX_LEN) 1 else 0
+    }
+
     private fun maxDistanceFor(nameLen: Int): Int = when {
         nameLen <= EXACT_ONLY_MAX_LEN -> 0
         nameLen <= SHORT_NAME_MAX_LEN -> SHORT_NAME_MAX_DISTANCE

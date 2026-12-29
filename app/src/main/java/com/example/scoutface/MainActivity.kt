@@ -130,6 +130,7 @@ import com.example.scoutface.brain.ScoutSpeechCompletionPolicy
 import com.example.scoutface.brain.ScoutSpeechDispatchGuard
 import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutFaceMatch
+import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
 import com.example.scoutface.brain.ScoutVisionGate
@@ -783,6 +784,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     @Volatile
 
     private var lastKnownFaceName: String? = null
+    private val whoIsHere = com.example.scoutface.brain.ScoutWhoIsHere()
 
     @Volatile
 
@@ -2801,6 +2803,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             val uprightW = if (rotation == 90 || rotation == 270) bitmapH else bitmapW
                             val uprightH = if (rotation == 90 || rotation == 270) bitmapW else bitmapH
                             val focusFace = chooseFocusFace(faces, now, replying = eyesOnly)
+                            whoIsHere.onFaces(faces.size, now)
                             if (eyesOnly) {
                                 if (focusFace != null) updateGaze(focusFace.boundingBox, uprightW, uprightH, now, faces.size)
                                 maybeRecycleBitmap()
@@ -3123,6 +3126,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                         MAX_ABS_YAW_DEGREES_FOR_STORAGE
                                                     )
 
+                                                    whoIsHere.onLook(resolvedName, resolvedNameScore, System.currentTimeMillis())
                                                     if (!resolvedName.isNullOrBlank()) {
                                                         // Only add to profile when confidently matched — prevents cross-person pollution
                                                         // when a borderline match fires near the recognition threshold.
@@ -3152,6 +3156,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                             // now -- not a probabilistic match, so no threshold to
                                                             // clear; sentinel 1.0f marks it as trivially confident.
                                                             lastKnownFaceScore = 1.0f
+                                                            whoIsHere.onLook(pendingName, 1.0f, System.currentTimeMillis())
                                                             lastFaceIdentityUpdatedMs = System.currentTimeMillis()
                                                             pendingFaceIntroName = null
                                                         }
@@ -3825,6 +3830,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
                 }
 
+                // "Tolliver..." and then a pause: the phone hands over only his name, and the
+                // question follows on its own. Wait for it quietly instead of ignoring both;
+                // speaking here would talk over the question.
+                val heard = listOf(normalized) +
+                    lastRecognitionAlternates.drop(1).map { TextNormalizer.normalizeUtterance(it) }
+                if (ScoutNameCall.isOnlyName(heard, scoutName)) {
+                    val calledAtMs = System.currentTimeMillis()
+                    presenceReplyWindowUntilMs =
+                        maxOf(presenceReplyWindowUntilMs, calledAtMs + ScoutNameCall.WAIT_FOR_REST_MS)
+                    if (conversationState.openFromUserTurn(calledAtMs)) {
+                        diagLog.logConversationStarted(startedByScout = false)
+                    }
+                    faceView.noticePresence()
+                    scheduleListenRestart(immediate = true)
+                    return
+                }
+
                 val allowedOneWord = setOf(
 
                     "time", "date",
@@ -3889,7 +3911,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 // entry -- it's exactly edit-distance 1 from "Scout" (5 letters, so
                 // within FuzzyNameMatcher's own distance-1 tier) and is now caught
                 // generically.
-                val hearsHisName = FuzzyNameMatcher.matchesName(normalized, scoutName) ||
+                val hearsHisName = ScoutNameCall.hearsName(heard, scoutName) ||
                     (nameLower == "scout" && containsWholeWord(normalized, "gal"))
                 // Better Conversation State Phase 1: CONVO_WINDOW_MS/
                 // PRESENCE_REPLY_WINDOW_MS are unchanged and still computed here as
@@ -5410,6 +5432,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             lastFaceCount = lastFaceCount,
             lastFaceHashes = lastFaceHashes,
             lastSceneLabels = lastSceneLabels,
+            confirmedFaceName = whoIsHere.nameToSay(System.currentTimeMillis()),
             knownFaceName = lastKnownFaceName,
             knownFaceNameScore = lastKnownFaceScore,
             pendingIntroName = pendingFaceIntroName,
@@ -7326,6 +7349,7 @@ Respond only with $scoutName's next reply.
         if (forgetName != null) {
             val name = forgetName.replaceFirstChar { it.uppercase() }
             peopleDb.forgetPerson(name)
+            whoIsHere.forget()
             if (lastKnownFaceName?.equals(name, ignoreCase = true) == true) {
                 lastKnownFaceName = null
                 lastFaceEmbedding = null
