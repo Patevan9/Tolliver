@@ -366,6 +366,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // already being said.
     private var pendingAiAnswer: String? = null
 
+    // True while the last thing said was only about the question still being worked on
+    // ("Let me think about that."), so its answer follows on without "about your earlier
+    // question". Volatile: speech callbacks can arrive off the main thread.
+    @Volatile private var lastWordsWereAboutPendingQuestion = false
+
     // pendingAiAnswer lifecycle fix. When the answer above was actually
     // queued (deliverAiResult() setting both together) -- NOT when
     // generation began. Read by ScoutPendingAnswerGate.decide() against
@@ -5164,6 +5169,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             conversationState.onScoutTurn(lastScoutResponseMs)
         }
 
+        // "I'll get to that..." answers a different question, so it does not count.
+        lastWordsWereAboutPendingQuestion = isStatusOnly && out != BUSY_BRAIN_DEFERRED
+
         speak(out, true, ttsSource)
 
         if (!isStatusOnly) {
@@ -5295,7 +5303,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // (isThinking), the answer is held in pendingAiAnswer and delivered from
     // the TTS onDone() drain check below instead, prefixed with "And about
     // your earlier question--" since something else happened while it
-    // waited. If Scout is genuinely idle, it's spoken immediately with no
+    // waited (not when that was only his own "Let me think about that").
+    // If Scout is genuinely idle, it's spoken immediately with no
     // prefix.
     private fun deliverAiResult(answer: String, generationId: Long) {
         busyBrainState.complete(generationId)
@@ -5339,7 +5348,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ScoutPendingAnswerGate.Decision.DELIVER -> {
                 clearPendingAiAnswer()
                 respond(
-                    ScoutBusyBrainDelivery.phraseDelivery(queuedAnswer, wasQueued = true),
+                    ScoutBusyBrainDelivery.phraseDelivery(
+                        queuedAnswer, wasQueued = true,
+                        behindOwnThinkingWords = lastWordsWereAboutPendingQuestion
+                    ),
                     ttsSource = DiagLog.TtsDispatchSource.DRAINED_PENDING_ANSWER
                 )
             }

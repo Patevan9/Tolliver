@@ -32,6 +32,13 @@ class ScoutBusyBrainDeliveryTest {
         assertEquals("And about your earlier question — It's 72 degrees.", phrased)
     }
 
+    @Test fun `an answer that only waited for his own thinking words has no bridge`() {
+        val phrased = ScoutBusyBrainDelivery.phraseDelivery(
+            "It's 72 degrees.", wasQueued = true, behindOwnThinkingWords = true
+        )
+        assertEquals("It's 72 degrees.", phrased)
+    }
+
     @Test fun `an immediately-delivered answer has no bridge`() {
         val phrased = ScoutBusyBrainDelivery.phraseDelivery("It's 72 degrees.", wasQueued = false)
         assertEquals("It's 72 degrees.", phrased)

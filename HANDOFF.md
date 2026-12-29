@@ -197,3 +197,7 @@ Report a Reply inside the app, new support email, new privacy text, thinking han
 - Fixed: an empty answer now says he sees events only, not tasks or reminders. A failed read is no longer spoken as a free day. All-day events no longer land a day early (`ScoutCalendarDay`, 5 tests). 824 unit tests pass.
 - Not checked on a phone with a real calendar yet.
 - Patrick likes the final hand. Still waiting on test 9 notes for faces and heat.
+
+## "And about your earlier question" (December 29, 2026, for test 10)
+- Test 9 feedback: slow answers always began that way. After about 5 seconds he says "Let me think about that."; an answer arriving while he said it was treated as if another conversation had come between.
+- Fixed: after his own thinking words the answer follows plainly. The line stays only when something else really was said in between. Two tests cover it; 825 unit tests pass. Not heard on a phone yet.

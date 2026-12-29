@@ -68,7 +68,7 @@ class ScoutBusyBrainFillerTimingTest {
         assertTrue(state.isDiscarded(id)) //    underlying generation may still be running.
     }
 
-    @Test fun `the busy-brain filler is being spoken when the generation resolves -- the earlier-question bridge still applies`() {
+    @Test fun `the busy-brain filler is being spoken when the generation resolves -- the answer waits, then is spoken plainly`() {
         // Models the legitimate case PR #55 and the generation-ownership
         // design (PR 2) both require to keep working: the AI generation
         // begins, the filler threshold is reached and MainActivity speaks
@@ -97,8 +97,8 @@ class ScoutBusyBrainFillerTimingTest {
         // genuinely mid-utterance on its own filler, not idle:
         assertTrue(ScoutBusyBrainDelivery.shouldQueue(isSpeaking = true, isThinking = false))
         assertEquals(
-            "And about your earlier question — 72 degrees.",
-            ScoutBusyBrainDelivery.phraseDelivery("72 degrees.", wasQueued = true)
+            "72 degrees.", // owner's test 9 feedback: his own filler is not another conversation
+            ScoutBusyBrainDelivery.phraseDelivery("72 degrees.", wasQueued = true, behindOwnThinkingWords = true)
         )
     }
 }

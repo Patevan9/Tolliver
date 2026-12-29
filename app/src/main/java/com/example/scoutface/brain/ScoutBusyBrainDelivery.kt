@@ -25,7 +25,11 @@ object ScoutBusyBrainDelivery {
      * interaction (see shouldQueue() above) -- adds the "And about your
      * earlier question--" bridge; an answer delivered while Scout was
      * genuinely idle is spoken plainly, with no bridge.
+     *
+     * behindOwnThinkingWords -- true when all it waited for was Scout's own
+     * "Let me think about that." Nothing else was talked about in between, so
+     * the question is not an earlier one and the answer is spoken plainly.
      */
-    fun phraseDelivery(answer: String, wasQueued: Boolean): String =
-        if (wasQueued) "And about your earlier question — $answer" else answer
+    fun phraseDelivery(answer: String, wasQueued: Boolean, behindOwnThinkingWords: Boolean = false): String =
+        if (wasQueued && !behindOwnThinkingWords) "And about your earlier question — $answer" else answer
 }

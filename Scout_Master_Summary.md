@@ -1518,3 +1518,6 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 
 ### December 29, 2026: honest calendar answers
 - He said "nothing" when a Google Task was due, because Android shares only events. He now says he can't see tasks or reminders, says so when the calendar can't be read, and puts all-day events on the right day. For test 10.
+
+### December 29, 2026: slow answers start plainly
+- Answers that only waited for his own "Let me think about that." no longer begin "And about your earlier question". For test 10.
