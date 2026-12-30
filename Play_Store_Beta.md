@@ -59,7 +59,7 @@ Needs changing before review:
 - **Content rating (bundle 1013):** category "All other app types", if offered. Exact Console wording not checked; match by topic.
   - Violence: yes, mild and fictional, in words only (adventure and spooky stories). Graphic or gory: no. Violence as the main purpose: no.
   - Fear: yes, mild ghost stories. Sexual content or nudity: no. Hate or discrimination: no.
-  - Bad language: yes, infrequent and mild. There is no swear-word filter.
+  - Bad language, including moderate or strong: yes for 1013. Tested December 30 on the offline brain: he refused to swear in most of 12 tries, but repeated the f-word when told to, and explained a swear word. No swear-word filter. Gemini not tested for this.
   - Alcohol, tobacco, drugs: yes, information in conversation. Does not encourage use.
   - Gambling: no. Digital purchases: no.
   - Users can talk to or share content with each other: no. Shares location with other users: no. Web browser or search engine: no.
