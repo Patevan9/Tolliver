@@ -253,4 +253,4 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - 866 unit tests pass. Bundle 1013 built from `f363ed6`, replaces 1012. Next version code 1014.
 - Word checks catch clear cases only. They cannot catch everything.
 - Next: Patrick redoes the content rating with the answers in `Play_Store_Beta.md`, and uploads 1013.
-- Emulator update test for `f363ed6`: started, result not yet recorded here.
+- Emulator update test for `f363ed6`: all checks PASS (memories survive, damaged memories restored, no crashes).
