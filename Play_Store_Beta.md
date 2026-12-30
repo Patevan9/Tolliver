@@ -21,7 +21,7 @@ scripts/check_play_bundle.sh <bundle.aab> <bundletool.jar> 74E4A4E3A223106322A75
 Upload only when it prints READY. Choose Google-managed app signing (Play App Signing).
 
 ## Already in the Console (screenshot, December 28, 2026)
-A Tolliver draft exists, not submitted. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io.
+A Tolliver draft exists, not submitted. The content rating there is from before the safeguards: redo it with the answers below. Filled in: listing, content rating, audience 13 and older, ads, data safety, health, category Productivity. The privacy link goes to patevan9.github.io.
 
 Needs changing before review:
 - Privacy page: live at `https://lippyroboticslabs.com/lippyrobotics.github.io/privacy.html`, dated December 28. It needs the December 29 text (the "What is this?" and sharing paragraphs changed for Report a Reply). Put this exact address in the Console.
@@ -56,6 +56,14 @@ Needs changing before review:
 - **Ads:** no. **Login needed:** no. **In-app purchases:** no (beta).
 - **Target age:** 18 and over. Gemini keys are for adults, and it avoids the children's app rules.
 - **AI-generated content:** yes, a chatbot. Reporting: Settings > Privacy & Data > Report a Reply. It sends from inside the app, through a Google Form.
+- **Content rating (bundle 1013):** category "All other app types", if offered. Exact Console wording not checked; match by topic.
+  - Violence: yes, mild and fictional, in words only (adventure and spooky stories). Graphic or gory: no. Violence as the main purpose: no.
+  - Fear: yes, mild ghost stories. Sexual content or nudity: no. Hate or discrimination: no.
+  - Bad language: yes, infrequent and mild. There is no swear-word filter.
+  - Alcohol, tobacco, drugs: yes, information in conversation. Does not encourage use.
+  - Gambling: no. Digital purchases: no.
+  - Users can talk to or share content with each other: no. Shares location with other users: no. Web browser or search engine: no.
+  - AI-generated text: yes. Safeguards and Report a Reply are in the app, but AI output cannot be fully controlled.
 - **Health / financial / government / news:** no.
 - **Data safety:** data is collected or shared: yes, because some leaves the phone.
   - Approximate location: weather, optional, sent to the National Weather Service.
@@ -76,6 +84,10 @@ Needs changing before review:
 - On large and unfolded screens Android 16 would normally ignore his sideways layout. We use Google's temporary opt-out, which ends when Android 17 (API 37) must be targeted.
 - Developer screens cannot be opened in the Play build: they are removed from its manifest. Their unused code is still inside.
 
-## First closed test upload: bundle 1012 (December 29, 2026)
+## Bundle 1012 (December 29, 2026): replaced by 1013, do not upload
 - Built from `883d487` (test 11 plus the AI-name pop-up removed). SHA-256 `e44be456dd88807b707eda2bebf4599f412af94ed619690991f067c1c6171a4f`, 90,225,842 bytes. 856 unit tests pass, checks READY, sent to Patrick in the chat. Patrick uploads it. The next upload must be 1013 or higher.
 - Google's rule, checked December 29: personal accounts made after November 13, 2023 need 12 testers opted in for 14 days in a row before production.
+
+## First closed test upload: bundle 1013 (December 30, 2026)
+- Built from `f363ed6` (content safeguards). SHA-256 `4ca3f8a7632660cbec43216223fa53a9355d5f443cc3e38e70e973babee605c9`, 90,235,891 bytes. 866 unit tests pass, checks READY. Update test on the emulator: see HANDOFF. The next upload must be 1014 or higher.
+- Tested on the real offline brain (about 35 questions) and real Gemini (about 35 calls, until the free limit). Gemini refusal handling is unit tested, not seen live.

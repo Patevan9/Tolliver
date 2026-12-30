@@ -247,3 +247,10 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick checked: no file has ever been uploaded for Tolliver, so bundle 1012 and its upload key can be used as they are. ChatGPT is helping them through the Console steps.
 - Live Terms page is from July 8: `https://lippyroboticslabs.com/lippyrobotics.github.io/terms.html`. Two paragraphs to change (Gemini only; free beta, then trial and one-time price), date December 28 to match the terms in the app. Text given to Patrick for Website Claude. The app needs no change.
 - The December 29 privacy page is on the website's draft branch, waiting for Patrick to say "publish" to Website Claude.
+
+## Content safeguards (December 30, 2026)
+- `brain/ScoutSafety.kt`: shared rule in both prompts; checks before a question and after an answer; fixed replies for suicide risk, emergencies and low blood sugar. Gemini has safety settings, and its refusals no longer go to the offline brain.
+- 866 unit tests pass. Bundle 1013 built from `f363ed6`, replaces 1012. Next version code 1014.
+- Word checks catch clear cases only. They cannot catch everything.
+- Next: Patrick redoes the content rating with the answers in `Play_Store_Beta.md`, and uploads 1013.
+- Emulator update test for `f363ed6`: started, result not yet recorded here.

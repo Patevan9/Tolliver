@@ -1537,3 +1537,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Brain name pop-up removed, December 29, 2026 (for test 12):** he no longer shows which AI answered.
 
 **After-beta plan written, December 29, 2026:** `After_Beta_Plan.md`. Renovate, not rebuild.
+
+**Content safeguards, December 30, 2026:** `ScoutSafety` checks questions and answers on the phone for both brains, with fixed caring replies for suicide risk, emergencies and low blood sugar. Play bundle 1013 replaces 1012.
