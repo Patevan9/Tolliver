@@ -51,8 +51,8 @@ object ScoutArrivalLatch {
  */
 object ScoutReturnGreetingGate {
 
-    /** Away this long, a few minutes, and coming back earns a "welcome back". */
-    const val GONE_MS = 3L * 60_000L
+    /** Away this long and coming back earns a "welcome back". */
+    const val GONE_MS = 90_000L
 
     private const val WELCOME_WITHIN_MS = 45_000L
 

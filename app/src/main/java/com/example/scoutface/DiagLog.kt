@@ -161,6 +161,9 @@ class DiagLog(private val db: DiagnosticDb) {
         STARTLISTENING_CALLED, STARTLISTENING_EXCEPTION
     }
 
+    /** Where his name was found: the finished words, an early guess, or a turn that ended in "no match". */
+    enum class NameSource { FINAL, EARLY, NO_MATCH }
+
     /** Why a received speech result was discarded after receipt. */
     enum class DiscardReason {
         TOO_SHORT, TTS_ACTIVE, COOLDOWN, NULL_RESULT, STALE_GENERATION
@@ -358,6 +361,13 @@ class DiagLog(private val db: DiagnosticDb) {
      */
     fun logSelfEchoDiscarded(charCount: Int, gapAfterResponseMs: Long) = safe("SELF_ECHO") {
         formatSelfEchoDiscard(charCount, gapAfterResponseMs)
+    }
+
+    /**
+     * His name was recognized on its own or in the phone's early guesses. Never the words.
+     */
+    fun logNameHeard(source: NameSource) = safe("NAME") {
+        "source=${source.name.lowercase()}"
     }
 
     /**

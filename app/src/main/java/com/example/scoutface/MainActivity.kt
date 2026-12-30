@@ -131,6 +131,7 @@ import com.example.scoutface.brain.ScoutSpeechCompletionPolicy
 import com.example.scoutface.brain.ScoutSpeechDispatchGuard
 import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutFaceMatch
+import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
@@ -571,6 +572,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val REPEAT_CACHE_TTL_MS = 4L * 60L * 1_000L
 
     private val MIC_RESUME_COOLDOWN_MS = 650L
+    private val OWN_ECHO_MS = 3_000L
 
     private val LISTEN_RESTART_DELAY_MS = 150L
 
@@ -967,6 +969,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var nameAnswerHeld = false // a question seemed to begin; its result or error decides
     private var ownNameAnswer = ""
     private val nameAnswerRunnable = Runnable { answerNameCallIfQuiet() }
+    private val earlyName = ScoutEarlyName()
 
     // =======================
     // PRESENCE LAYER -- PROACTIVE RETURN GREETING (Layer 1)
@@ -3561,7 +3564,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // this is also what handleLanguageIntent() answers "what language are
             // we speaking" from, so the two can never drift apart.
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, ScoutSpeechLanguage.RECOGNITION_LOCALE)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true) // only for his name, see ScoutEarlyName
             // Prefer offline recognition so a brief network hiccup does not
             // cause silent failures — Samsung has offline models available.
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
@@ -3640,6 +3643,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                noteEarlyGuess(partialResults)
 
                 lastRecognizerEventMs = System.currentTimeMillis()
 
@@ -3726,8 +3730,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     scheduleListenRestart()
                 }
 
-                // What sounded like the start of a question was only noise.
-                if (nameAnswerHeld) {
+                val wasCalled = error == SpeechRecognizer.ERROR_NO_MATCH && earlyName.wasCalled()
+                earlyName.startTurn()
+                if (wasCalled && !isSpeaking) {
+                    diagLog.logNameHeard(DiagLog.NameSource.NO_MATCH)
+                    onOnlyNameHeard(System.currentTimeMillis())
+                } else if (nameAnswerHeld) {
+                    // What sounded like the start of a question was only noise.
                     nameAnswerHeld = false
                     handler.postDelayed(
                         nameAnswerRunnable, ScoutNameCall.answerDelayMs(System.currentTimeMillis(), lastVoiceHeardMs)
@@ -3781,6 +3790,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                 if (q.length < 2) {
 
+                    if (earlyName.wasCalled()) {
+                        diagLog.logNameHeard(DiagLog.NameSource.EARLY)
+                        onOnlyNameHeard(System.currentTimeMillis())
+                    }
                     scheduleListenRestart()
 
                     return
@@ -3796,6 +3809,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                 // His own "Yes?" coming back through the microphone. The echo check further
                 // down skips single words, and "yes" alone would count as an answer.
+                val nameHeardEarly = earlyName.heardClearly
+                earlyName.startTurn()
                 val hisNameAnswer = ownNameAnswer
                 ownNameAnswer = ""
                 if (hisNameAnswer == lastScoutUtteranceNormalized &&
@@ -3868,20 +3883,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val heard = listOf(normalized) +
                     lastRecognitionAlternates.drop(1).map { TextNormalizer.normalizeUtterance(it) }
                 if (ScoutNameCall.isOnlyName(heard, scoutName)) {
-                    val calledAtMs = System.currentTimeMillis()
-                    presenceReplyWindowUntilMs =
-                        maxOf(presenceReplyWindowUntilMs, calledAtMs + ScoutNameCall.WAIT_FOR_REST_MS)
-                    if (conversationState.openFromUserTurn(calledAtMs)) {
-                        diagLog.logConversationStarted(startedByScout = false)
-                    }
-                    faceView.noticePresence()
+                    diagLog.logNameHeard(DiagLog.NameSource.FINAL)
                     scheduleListenRestart(immediate = true)
-                    if (calledAtMs - nameAnsweredAtMs >= ScoutNameCall.ANSWER_GAP_MS) {
-                        nameCalledAtMs = calledAtMs
-                        handler.postDelayed(
-                            nameAnswerRunnable, ScoutNameCall.answerDelayMs(calledAtMs, lastVoiceHeardMs)
-                        )
-                    }
+                    onOnlyNameHeard(System.currentTimeMillis())
                     return
                 }
 
@@ -3904,6 +3908,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 )
 
                 if (words.size < 2 && normalized !in allowedOneWord) {
+
+                    if (nameHeardEarly) {
+                        diagLog.logNameHeard(DiagLog.NameSource.EARLY)
+                        onOnlyNameHeard(System.currentTimeMillis())
+                    } else {
+                        val ignoredAtMs = System.currentTimeMillis()
+                        diagLog.logSpeechResult(
+                            mode = if (ignoredAtMs - lastScoutResponseMs < CONVO_WINDOW_MS)
+                                DiagLog.ListenMode.FOLLOW_UP else DiagLog.ListenMode.WAKE_WORD,
+                            wakeWordDetected = false,
+                            charCount = normalized.length,
+                            gapAfterResponseMs = ignoredAtMs - lastScoutResponseMs,
+                            discarded = true,
+                            discardReason = DiagLog.DiscardReason.TOO_SHORT
+                        )
+                    }
 
                     scheduleListenRestart()
 
@@ -3949,7 +3969,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 // entry -- it's exactly edit-distance 1 from "Scout" (5 letters, so
                 // within FuzzyNameMatcher's own distance-1 tier) and is now caught
                 // generically.
-                val hearsHisName = ScoutNameCall.hearsName(heard, scoutName) ||
+                val nameInWords = ScoutNameCall.hearsName(heard, scoutName)
+                if (nameHeardEarly && !nameInWords) diagLog.logNameHeard(DiagLog.NameSource.EARLY)
+                val hearsHisName = nameInWords || nameHeardEarly ||
                     (nameLower == "scout" && containsWholeWord(normalized, "gal"))
                 // Better Conversation State Phase 1: CONVO_WINDOW_MS/
                 // PRESENCE_REPLY_WINDOW_MS are unchanged and still computed here as
@@ -4025,7 +4047,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (conversationState.openFromUserTurn(System.currentTimeMillis())) {
                     diagLog.logConversationStarted(startedByScout = false)
                 }
-                handleQuery(normalized)
+                // With his name put back where the phone lost it, so quiet hours treat it the same.
+                handleQuery(if (nameHeardEarly && !nameInWords) "$nameLower $normalized" else normalized)
 
                 scheduleListenRestart()
 
@@ -4146,6 +4169,45 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(nameAnswerRunnable)
     }
 
+    /** Somebody called him and has said nothing else yet. */
+    private fun onOnlyNameHeard(calledAtMs: Long) {
+        presenceReplyWindowUntilMs =
+            maxOf(presenceReplyWindowUntilMs, calledAtMs + ScoutNameCall.WAIT_FOR_REST_MS)
+        if (conversationState.openFromUserTurn(calledAtMs)) {
+            diagLog.logConversationStarted(startedByScout = false)
+        }
+        faceView.noticePresence()
+        cancelNameAnswer()
+        if (calledAtMs - nameAnsweredAtMs >= ScoutNameCall.ANSWER_GAP_MS) {
+            nameCalledAtMs = calledAtMs
+            handler.postDelayed(nameAnswerRunnable, ScoutNameCall.answerDelayMs(calledAtMs, lastVoiceHeardMs))
+        }
+    }
+
+    /** The phone's guess while somebody is still talking. Used only to notice his name. */
+    private fun noteEarlyGuess(partialResults: Bundle?) {
+        val now = System.currentTimeMillis()
+        if (isSpeaking || now < ttsLockoutUntilMs || now - lastSpeechDoneMs < MIC_RESUME_COOLDOWN_MS) return
+        val guesses = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+            .map { TextNormalizer.normalizeUtterance(it) }
+        val best = guesses.firstOrNull().orEmpty()
+        if (best.isBlank()) return
+        // His own words coming back through the microphone, like "just say <name> first".
+        if (now - lastSpeechDoneMs < OWN_ECHO_MS && " $lastScoutUtteranceNormalized ".contains(" $best ")) return
+        val name = truthDb.getFactValue("scout", "name") ?: "Tolliver"
+        if (earlyName.onGuess(guesses, name, now)) {
+            if (now - nameAnsweredAtMs >= ScoutNameCall.ANSWER_GAP_MS) {
+                cancelNameAnswer()
+                nameCalledAtMs = now
+                handler.postDelayed(nameAnswerRunnable, ScoutNameCall.ANSWER_AFTER_MS)
+            }
+        } else if (earlyName.onlyNameSinceMs == 0L && nameCalledAtMs != 0L) {
+            // More words are coming. The end of the turn decides whether it was a question.
+            handler.removeCallbacks(nameAnswerRunnable)
+            nameAnswerHeld = true
+        }
+    }
+
     /** Says "Yes?" to a bare call of his name, unless a question has begun or he is busy. */
     private fun answerNameCallIfQuiet() {
         val now = System.currentTimeMillis()
@@ -4157,10 +4219,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // Also counts when the talking has stopped but the phone has not handed over the words yet.
         val hearingSomething = isCapturingSpeech || (!isListening && !pendingListenStart)
-        when (ScoutNameCall.next(hearingSomething, now - lastVoiceHeardMs, sinceCallMs)) {
+        val turnOpenWithOnlyHisName = isListening && earlyName.onlyNameSinceMs != 0L
+        val next = if (turnOpenWithOnlyHisName) ScoutNameCall.nextWhileOpen(now - lastVoiceHeardMs, sinceCallMs)
+            else ScoutNameCall.next(hearingSomething, now - lastVoiceHeardMs, sinceCallMs)
+        when (next) {
             ScoutNameCall.Next.LISTEN -> nameAnswerHeld = true
             ScoutNameCall.Next.LOOK_AGAIN -> handler.postDelayed(nameAnswerRunnable, ScoutNameCall.LOOK_AGAIN_MS)
             ScoutNameCall.Next.ANSWER -> {
+                if (turnOpenWithOnlyHisName) {
+                    diagLog.logNameHeard(DiagLog.NameSource.EARLY)
+                    onOnlyNameHeard(now)
+                    earlyName.startTurn()
+                }
                 cancelNameAnswer()
                 nameAnsweredAtMs = now
                 val answer = ScoutNameCall.ANSWERS.random()
@@ -4292,6 +4362,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val inConvoWindowForListen = (now - lastScoutResponseMs) < CONVO_WINDOW_MS ||
             now < presenceReplyWindowUntilMs
         val intentForThisSession = if (inConvoWindowForListen) recognizerIntentConvo else recognizerIntentWake
+        // Tells the phone to expect his name, whatever he is called now. A hint; it may be ignored.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intentForThisSession.putStringArrayListExtra(
+                RecognizerIntent.EXTRA_BIASING_STRINGS,
+                arrayListOf(truthDb.getFactValue("scout", "name") ?: "Tolliver")
+            )
+        }
+        earlyName.startTurn()
 
         try {
 

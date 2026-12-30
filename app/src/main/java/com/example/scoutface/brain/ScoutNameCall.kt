@@ -39,6 +39,18 @@ object ScoutNameCall {
         else -> Next.ANSWER
     }
 
+    /**
+     * The same choice while the turn is still open and the early guess is only his name. The voice
+     * must have been quiet for the full wait. Without loudness there is no telling, so he waits
+     * for the turn to end.
+     */
+    fun nextWhileOpen(sinceVoiceMs: Long, sinceCallMs: Long): Next = when {
+        sinceVoiceMs < 0 || sinceVoiceMs - sinceCallMs > OLDEST_CALL_MS -> Next.LISTEN
+        sinceVoiceMs >= ANSWER_AFTER_MS -> Next.ANSWER
+        sinceCallMs < LOOK_AGAIN_LIMIT_MS -> Next.LOOK_AGAIN
+        else -> Next.LISTEN
+    }
+
     /** The microphone picked up his own answer, or the end of it. Both texts are normalized. */
     fun isOwnAnswer(heard: String, answer: String): Boolean =
         heard.isNotBlank() && answer.isNotBlank() && " $answer".endsWith(" $heard")
@@ -63,7 +75,7 @@ object ScoutNameCall {
             (words.size % 2 == 0 && words.chunked(2).all { FuzzyNameMatcher.isAlmostExactly(it.joinToString(""), name) })
 
     // Also his name split in two, like "to liver".
-    private fun matchesClosely(text: String, name: String): Boolean {
+    internal fun matchesClosely(text: String, name: String): Boolean {
         val words = text.split(" ").filter { it.isNotBlank() }
         return words.any { FuzzyNameMatcher.isAlmostExactly(it, name) } ||
             words.zipWithNext().any { (a, b) -> FuzzyNameMatcher.isAlmostExactly(a + b, name) }

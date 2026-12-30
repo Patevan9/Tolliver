@@ -322,7 +322,7 @@ class ScoutReturnWelcomeTest {
         assertTrue(ScoutReturnGreetingGate.isTooLate(100_000, 104_000, 102_000))
     }
 
-    @Test fun `three minutes away counts`() {
-        assertTrue(ScoutReturnGreetingGate.GONE_MS == 180_000L)
+    @Test fun `ninety seconds away counts`() {
+        assertTrue(ScoutReturnGreetingGate.GONE_MS == 90_000L)
     }
 }
