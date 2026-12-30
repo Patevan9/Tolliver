@@ -27,3 +27,11 @@ His face, movement, personality, memories, working offline, and asking before he
 
 ## Separate plans, unchanged
 `Licensing_Plan.md`, `Cloud_AI_Plan.md`.
+
+## Idea: describe what he sees (Patrick, December 30, 2026; not approved to build)
+- Goal, in Patrick's words: "I see a green tree out the window and a picture frame on the wall to the right of the window."
+- Today's object spotter gives single words for the whole picture: no positions, no colors, no "on the wall". It cannot be stretched to do this; it needs a model that looks at a picture and writes a sentence.
+- Preferred: a small one that runs on the phone, as an optional download, so pictures never leave it. Unknown until measured: download size, seconds per answer, heat, and how often it makes things up. Check its license allows selling.
+- Alternative: optional cloud AI with the user's own key. That sends a picture off the phone, so it needs Patrick's approval, clear consent each time, and new privacy and Data Safety answers.
+- Keep: say so when unsure, no remarks on what people wear, left and right from the user's side.
+- "Patrick, and somebody on your left" belongs here too. Face positions are already known, so that part needs no new model. On hold with the rest.
