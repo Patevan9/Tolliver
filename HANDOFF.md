@@ -322,6 +322,13 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - The emulator died once in the update test, after the memory checks. Cause unknown. It then passed 4 of 4 times with the listener and 3 of 3 without. Watch for it.
 - Not tested anywhere: the hand-over of a one-breath question, real voices, battery and heat.
 
+## Test 16 failed on the Fold 7 (December 30, 2026)
+- Bare calls: the listener noticed talking 4 times without his name (probably the first calls, not certain), then heard the name once.
+- After that hit his "Yes?" came 22 s late. `answerNameCallIfQuiet()` waited because the phone's new listening turn reported speech, probably room noise. Once a turn has ended, he should answer at once.
+- The hand-over (`EXTRA_AUDIO_SOURCE`) failed 5 of 5, each within about a second. Treat it as not working on this phone.
+- The earlier measurements were too clean. Same listener with made-up echo and noise: 23 of 24 clean and near, 21 quiet voice, 11 with some echo, 1 with more echo. A lower threshold does not help, and the model's own text is too poor to use for questions.
+- Proposal, waiting for Patrick: when somebody looks at him and speaks, the name is not needed. A short sound gets "Yes?", a question gets its answer. Uses the phone's own speech service, works with any name, and the listener (about 90 MB of download) can go. Risk: he may answer talk meant for somebody else while they look at him.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
