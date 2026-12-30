@@ -1,0 +1,2 @@
+Computer voices made with Piper, voice en_US-libritts (LibriTTS, CC BY 4.0, openslr.org/60).
+Used only for testing, never part of the app.

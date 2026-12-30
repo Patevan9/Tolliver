@@ -132,6 +132,7 @@ import com.example.scoutface.brain.ScoutSpeechDispatchGuard
 import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutEarlyName
+import com.example.scoutface.brain.ScoutEars
 import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
@@ -573,6 +574,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val MIC_RESUME_COOLDOWN_MS = 650L
     private val OWN_ECHO_MS = 3_000L
+    private val EARS_FULL_LEVEL = 4_000f
+    private val PREF_PASS_ON_WORKS = "ears_pass_on_works"
+    private val PREF_PASS_ON_FAILS = "ears_pass_on_fails"
 
     private val LISTEN_RESTART_DELAY_MS = 150L
 
@@ -970,6 +974,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var ownNameAnswer = ""
     private val nameAnswerRunnable = Runnable { answerNameCallIfQuiet() }
     private val earlyName = ScoutEarlyName()
+
+    // His own ears for his name while he waits to be called -- see ScoutNameListener. A question
+    // said in the same breath is passed on to the phone's speech service as recorded sound.
+    private val ears = ScoutNameListener(onLevel = { onEarsLevel(it) }, onHeard = { h, w, s -> onEarsHeard(h, w, s) })
+    private var earsMicFailures = 0
+    private var spokenToYet = false
+    private var passingOn = false
+    private var passingOnCall = false
+    @Volatile private var passedOnAll = false
+    private val passOnCheckRunnable = Runnable { if (!passedOnAll) passOnFailed(DiagLog.EarsEvent.NOT_TAKEN) }
+    private val passOnTimeoutRunnable = Runnable { passOnFailed(DiagLog.EarsEvent.NOT_UNDERSTOOD) }
 
     // =======================
     // PRESENCE LAYER -- PROACTIVE RETURN GREETING (Layer 1)
@@ -1804,6 +1819,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // rather than a second, redundant one.
             safeSetupSpeech(from)
             speechEverStarted = true
+            ScoutNameListener.prepare(this) { ready ->
+                diagLog.logEars(if (ready) DiagLog.EarsEvent.READY else DiagLog.EarsEvent.NOT_USED)
+            }
         }, SPEECH_STARTUP_STAGGER_MS)
     }
 
@@ -3730,7 +3748,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     scheduleListenRestart()
                 }
 
-                val wasCalled = error == SpeechRecognizer.ERROR_NO_MATCH && earlyName.wasCalled()
+                val passedOnCall = passingOnCall
+                if (passingOn) notePassOnResult(understood = false)
+                endPassOn()
+                val wasCalled = passedOnCall || (error == SpeechRecognizer.ERROR_NO_MATCH && earlyName.wasCalled())
                 earlyName.startTurn()
                 if (wasCalled && !isSpeaking) {
                     diagLog.logNameHeard(DiagLog.NameSource.NO_MATCH)
@@ -3758,6 +3779,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 faceView.setMicLevel(0f)
 
                 val now = System.currentTimeMillis()
+
+                val calledByEars = passingOnCall
+                if (passingOn) {
+                    val got = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    notePassOnResult(understood = !got.isNullOrBlank())
+                }
+                endPassOn()
 
                 if (isSpeaking || now < ttsLockoutUntilMs || (now - lastSpeechDoneMs) < MIC_RESUME_COOLDOWN_MS) {
 
@@ -3790,7 +3818,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                 if (q.length < 2) {
 
-                    if (earlyName.wasCalled()) {
+                    if (calledByEars || earlyName.wasCalled()) {
                         diagLog.logNameHeard(DiagLog.NameSource.EARLY)
                         onOnlyNameHeard(System.currentTimeMillis())
                     }
@@ -3809,7 +3837,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                 // His own "Yes?" coming back through the microphone. The echo check further
                 // down skips single words, and "yes" alone would count as an answer.
-                val nameHeardEarly = earlyName.heardClearly
+                val nameHeardEarly = calledByEars || earlyName.heardClearly
                 earlyName.startTurn()
                 val hisNameAnswer = ownNameAnswer
                 ownNameAnswer = ""
@@ -4047,6 +4075,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (conversationState.openFromUserTurn(System.currentTimeMillis())) {
                     diagLog.logConversationStarted(startedByScout = false)
                 }
+                spokenToYet = true
                 // With his name put back where the phone lost it, so quiet hours treat it the same.
                 handleQuery(if (nameHeardEarly && !nameInWords) "$nameLower $normalized" else normalized)
 
@@ -4127,6 +4156,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun stopListeningSafe() {
 
+        ears.stop()
+        endPassOn()
+
         // Mirrors maybeStartListening()'s TRY_MUTE_BEEP handling on the start
         // side (see tryMuteSystemBeep()/restoreSystemBeep()) -- muting just
         // before cancel() suppresses whatever "stop" earcon the recognition
@@ -4169,8 +4201,176 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(nameAnswerRunnable)
     }
 
+    // ── His own ears ─────────────────────────────────────────────────────────
+
+    /** True when his own ears took over this turn. In a conversation the phone's service listens. */
+    private fun startEarsIfBest(inConversation: Boolean, now: Long): Boolean {
+        if (!ScoutNameListener.isReady || earsMicFailures >= 3) return false
+        if (!ScoutEars.knows(truthDb.getFactValue("scout", "name") ?: "Tolliver")) return false
+        // Right after he starts, the first words are most likely his name.
+        if (inConversation && (spokenToYet || !canPassOn())) return false
+        if (!ears.start()) {
+            earsMicFailures++
+            diagLog.logEars(DiagLog.EarsEvent.MIC_FAILED)
+            return false
+        }
+        lastRecognizerEventMs = now
+        isCapturingSpeech = false
+        faceView.setListening(true)
+        faceView.setMicLevel(0f)
+        logListenAttemptOnce(DiagLog.ListenAttemptReason.STARTLISTENING_CALLED)
+        return true
+    }
+
+    private fun onEarsLevel(loudness: Float) {
+        lastRecognizerEventMs = System.currentTimeMillis()
+        val voice = loudness > 0f
+        if (voice) lastVoiceHeardMs = lastRecognizerEventMs
+        if (voice && !isCapturingSpeech) faceView.setHearing(true)
+        isCapturingSpeech = voice
+        faceView.setMicLevel((loudness / EARS_FULL_LEVEL).coerceIn(0f, 1f))
+    }
+
+    private fun endEars() {
+        ears.stop()
+        isCapturingSpeech = false
+        faceView.setListening(false)
+        faceView.setMicLevel(0f)
+    }
+
+    private fun onEarsHeard(heard: ScoutEars.Heard, greeting: String, sound: ShortArray) {
+        val now = System.currentTimeMillis()
+        when (heard) {
+            ScoutEars.Heard.NOTHING -> { // the listener itself stopped
+                endEars()
+                earsMicFailures++
+                diagLog.logEars(if (ScoutNameListener.tooSlow) DiagLog.EarsEvent.TOO_SLOW else DiagLog.EarsEvent.MIC_FAILED)
+                scheduleListenRestart()
+            }
+            ScoutEars.Heard.NAME -> {
+                diagLog.logNameHeard(DiagLog.NameSource.EARS)
+                faceView.setListening(false) // the listening look would hide the raised brows
+                faceView.noticePresence()
+            }
+            ScoutEars.Heard.NAME_ALONE -> {
+                diagLog.logEars(DiagLog.EarsEvent.NAME_ALONE)
+                endEars()
+                onOnlyNameHeard(now)
+                scheduleListenRestart(immediate = true)
+            }
+            ScoutEars.Heard.QUESTION -> {
+                diagLog.logEars(DiagLog.EarsEvent.QUESTION)
+                endEars()
+                if (!canPassOn() || !passOn(sound, called = true)) {
+                    onOnlyNameHeard(now)
+                    scheduleListenRestart(immediate = true)
+                }
+            }
+            ScoutEars.Heard.GREETING -> {
+                diagLog.logEars(DiagLog.EarsEvent.GREETING)
+                endEars()
+                spokenToYet = true
+                ScoutCourtesyMatcher.match(greeting, truthDb.getFactValue("scout", "name") ?: "Tolliver") { false }?.let {
+                    convoDb.logTurn("user", greeting)
+                    handleCourtesy(it)
+                }
+                scheduleListenRestart()
+            }
+            ScoutEars.Heard.TALK -> {
+                // Without his name it only matters in a conversation, or from somebody facing him.
+                val facingHim = now - lastFaceUpdatedMs < VISION_FRESHNESS_MS && lastFaceCount > 0 &&
+                    directAddressStreakStartMs != 0L && now - directAddressStreakStartMs >= DIRECT_ADDRESS_SUSTAIN_MS
+                val inConversation = now - lastScoutResponseMs < CONVO_WINDOW_MS || now < presenceReplyWindowUntilMs
+                if (canPassOn() && (facingHim || inConversation)) {
+                    diagLog.logEars(DiagLog.EarsEvent.TALK)
+                    endEars()
+                    if (!passOn(sound, called = false)) scheduleListenRestart()
+                }
+            }
+        }
+    }
+
+    /** Whether this phone's speech service takes recorded sound. Found out by trying, then remembered. */
+    private fun canPassOn(): Boolean = android.os.Build.VERSION.SDK_INT >= 33 &&
+        (scoutPrefs.getBoolean(PREF_PASS_ON_WORKS, false) || scoutPrefs.getInt(PREF_PASS_ON_FAILS, 0) < 3)
+
+    /** Hands the last few seconds of sound to the phone's speech service, the same one as always. */
+    private fun passOn(sound: ShortArray, called: Boolean): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33 || speechRecognizer == null) return false
+        val pipe = try { android.os.ParcelFileDescriptor.createPipe() } catch (_: Exception) { return false }
+        earlyName.startTurn()
+        passingOn = true
+        passingOnCall = called
+        passedOnAll = false
+        try {
+            speechRecognizer?.startListening(Intent(recognizerIntentWake).apply {
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0])
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT)
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, ScoutNameListener.RATE)
+                putStringArrayListExtra(
+                    RecognizerIntent.EXTRA_BIASING_STRINGS,
+                    arrayListOf(truthDb.getFactValue("scout", "name") ?: "Tolliver")
+                )
+            })
+        } catch (_: Exception) {
+            endPassOn()
+            pipe.forEach { try { it.close() } catch (_: Exception) {} }
+            return false
+        }
+        diagLog.logEars(DiagLog.EarsEvent.PASSED_ON)
+        lastRecognizerEventMs = System.currentTimeMillis()
+        Thread {
+            // The quiet at the end tells the service the sentence is over. It is also more than a
+            // pipe holds, so if the service never reads, writing gets stuck and passOnCheckRunnable
+            // notices.
+            val bytes = java.nio.ByteBuffer.allocate((sound.size + ScoutNameListener.RATE * 3) * 2)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            sound.forEach { bytes.putShort(it) }
+            try {
+                android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { it.write(bytes.array()) }
+                passedOnAll = true
+            } catch (_: Exception) {}
+        }.start()
+        passOnReadEnd = pipe[0]
+        handler.postDelayed(passOnCheckRunnable, 3_000L)
+        handler.postDelayed(passOnTimeoutRunnable, if (called) 8_000L else 4_500L)
+        return true
+    }
+
+    private var passOnReadEnd: android.os.ParcelFileDescriptor? = null
+
+    private fun endPassOn() {
+        passingOn = false
+        passingOnCall = false
+        handler.removeCallbacks(passOnCheckRunnable)
+        handler.removeCallbacks(passOnTimeoutRunnable)
+        try { passOnReadEnd?.close() } catch (_: Exception) {}
+        passOnReadEnd = null
+    }
+
+    private fun notePassOnResult(understood: Boolean) {
+        diagLog.logEars(if (understood) DiagLog.EarsEvent.UNDERSTOOD else DiagLog.EarsEvent.NOT_UNDERSTOOD)
+        if (understood) scoutPrefs.edit().putBoolean(PREF_PASS_ON_WORKS, true).putInt(PREF_PASS_ON_FAILS, 0).apply()
+        else if (passingOnCall) countPassOnFail() // other talk may just be the TV
+    }
+
+    private fun countPassOnFail() =
+        scoutPrefs.edit().putInt(PREF_PASS_ON_FAILS, scoutPrefs.getInt(PREF_PASS_ON_FAILS, 0) + 1).apply()
+
+    private fun passOnFailed(why: DiagLog.EarsEvent) {
+        if (!passingOn) return
+        val called = passingOnCall
+        diagLog.logEars(why)
+        if (called || why == DiagLog.EarsEvent.NOT_TAKEN) countPassOnFail()
+        stopListeningSafe()
+        if (called) onOnlyNameHeard(System.currentTimeMillis())
+        scheduleListenRestart(immediate = true)
+    }
+
     /** Somebody called him and has said nothing else yet. */
     private fun onOnlyNameHeard(calledAtMs: Long) {
+        spokenToYet = true
         presenceReplyWindowUntilMs =
             maxOf(presenceReplyWindowUntilMs, calledAtMs + ScoutNameCall.WAIT_FOR_REST_MS)
         if (conversationState.openFromUserTurn(calledAtMs)) {
@@ -4296,7 +4496,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (isThinking) { logListenAttemptOnce(DiagLog.ListenAttemptReason.SCOUT_THINKING); return }
 
-        if (isListening) { logListenAttemptOnce(DiagLog.ListenAttemptReason.ALREADY_LISTENING); return }
+        if (isListening || ears.isOn || passingOn) { logListenAttemptOnce(DiagLog.ListenAttemptReason.ALREADY_LISTENING); return }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             logListenAttemptOnce(DiagLog.ListenAttemptReason.PERMISSIONS_MISSING)
@@ -4361,6 +4561,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // actually be chosen before the session starts.
         val inConvoWindowForListen = (now - lastScoutResponseMs) < CONVO_WINDOW_MS ||
             now < presenceReplyWindowUntilMs
+        if (startEarsIfBest(inConvoWindowForListen, now)) return
         val intentForThisSession = if (inConvoWindowForListen) recognizerIntentConvo else recognizerIntentWake
         // Tells the phone to expect his name, whatever he is called now. A hint; it may be ignored.
         if (android.os.Build.VERSION.SDK_INT >= 33) {

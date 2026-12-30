@@ -161,8 +161,11 @@ class DiagLog(private val db: DiagnosticDb) {
         STARTLISTENING_CALLED, STARTLISTENING_EXCEPTION
     }
 
-    /** Where his name was found: the finished words, an early guess, or a turn that ended in "no match". */
-    enum class NameSource { FINAL, EARLY, NO_MATCH }
+    /** Where his name was found: his own ears, the finished words, an early guess, or a turn that ended in "no match". */
+    enum class NameSource { EARS, FINAL, EARLY, NO_MATCH }
+
+    /** What his own name listener did. PASSED_ON: the sound went to the phone's speech service. */
+    enum class EarsEvent { READY, NOT_USED, TOO_SLOW, MIC_FAILED, NAME_ALONE, QUESTION, GREETING, TALK, PASSED_ON, UNDERSTOOD, NOT_UNDERSTOOD, NOT_TAKEN }
 
     /** Why a received speech result was discarded after receipt. */
     enum class DiscardReason {
@@ -362,6 +365,9 @@ class DiagLog(private val db: DiagnosticDb) {
     fun logSelfEchoDiscarded(charCount: Int, gapAfterResponseMs: Long) = safe("SELF_ECHO") {
         formatSelfEchoDiscard(charCount, gapAfterResponseMs)
     }
+
+    /** Never any words or sound. */
+    fun logEars(event: EarsEvent) = safe("EARS") { "event=${event.name.lowercase()}" }
 
     /**
      * His name was recognized on its own or in the phone's early guesses. Never the words.

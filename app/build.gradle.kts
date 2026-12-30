@@ -137,6 +137,9 @@ dependencies {
 
     implementation("com.google.ai.edge.litert:litert:2.1.5")
 
+    // Hears his name on the phone (ScoutNameListener). Its native parts are in jniLibs.
+    implementation(files("libs/sherpa-onnx-2.0.4.jar"))
+
     // Networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 

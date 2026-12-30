@@ -70,6 +70,15 @@ onboard_start() { onboarded "$KEY"; adb shell am start -W -n $PKG/.MainActivity 
 adb logcat -G 16M; adb logcat -c; adb shell settings put system accelerometer_rotation 1
 say "Device: $(adb shell getprop ro.build.version.release) $(adb shell getprop ro.product.cpu.abilist)"
 host
+if [ "$PART" = ears ]; then
+# PART=ears    his name listener, on recorded voices and with the real microphone code
+check "app installs" "adb install -g '$NEW' | grep -q Success"
+check "test installs" "adb install -g apks/ears-test.apk | grep -q Success"
+timeout 300 "$ADB" shell am instrument -w -e class $PKG.ScoutNameListenerTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/ears.txt"
+adb logcat -d -s EarsTest | cut -c1-200
+check "name listener works on Android" "grep -q '^OK (3 tests)' '$OUT/ears.txt'"
+exit $FAIL
+fi
 if [ "$PART" = update ]; then
 check "previous version installs" "adb install -g '$OLD' | grep -q Success"
 onboarded "$KEY"

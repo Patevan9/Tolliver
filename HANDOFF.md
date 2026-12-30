@@ -1,7 +1,7 @@
 # Tolliver: Finish Mode Handoff
 
 **Branch:** `claude/youthful-ride-y8pb92` (not merged to `main`; merging needs Patrick's approval)
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-30
 
 Read this first when resuming. It is updated at every checkpoint.
 
@@ -303,6 +303,18 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Not usable for a sold app: the 3 MB GigaSpeech listener, its recordings are for non-commercial research only.
 - Open question: a question said in one breath with the name. The phone's recognizer would have to be given the saved sound (`EXTRA_AUDIO_SOURCE`, Android 13+, unproven on the Fold 7); otherwise he says "Yes?" and the question is asked again.
 - Waiting for Patrick's decision. No code changed. 1013 is still the fallback.
+
+## Test 16: his own ears for his name (December 30, 2026)
+- While he waits to be called, a small listener in the app listens instead of the phone's speech service (`ScoutNameListener`, decisions in `brain/ScoutEars`). Works offline. The last 10 seconds of sound stay in memory and are never saved or sent by the listener. In a conversation the phone's speech service listens, as before.
+- Name, then 1.1 s of quiet: "Yes?". Name with a question: the saved sound is handed to the phone's speech service (`EXTRA_AUDIO_SOURCE`, Android 13+), so the question need not be repeated. **Unproven on the Fold 7.** If the phone does not take it, he says "Yes?" and listens; after 3 failures and no success he stops trying.
+- Hello, good morning, good night, goodbye, thank you and welcome back, said alone, still work without his name. "Hi" and "hey" alone, and "okay" and the like, only work through the hand-over.
+- Only for the name Tolliver. Any other name, a phone with under about 5 GB of memory, a listener that fails to load, a too slow phone or 3 microphone failures: everything works as in Test 15.
+- Trap found here: left alone through a quiet spell, the listener missed the first word after it (0 of 20). Its search is now started over during quiet (`ScoutEars.isResting`). Do not remove.
+- Measured with computer voices, not the phone or Patrick: 33 of 36 first calls caught after quiet, 0 false wake-ups in 161 other sentences. One-breath questions recognized as questions: 29 of 32. "Hello" alone 12 of 16, "good morning" 13 of 16. Heavy background noise is weaker (earlier: about half).
+- Cost: 73 MB model, about 34 MB of libraries, about 130 MB of memory. About 9% of one processor core here. **Battery on the phone: not measured.**
+- The diagnostic report has `EARS` lines (never words): ready, name_alone, question, passed_on, understood, not_understood, not_taken, and `NAME source=ears`.
+- Licenses in `assets/licenses/NameListener-LICENSES.txt` and Settings, Licenses.
+- Before a Play build: check the bundle size, and read the Data safety answers again (no new data leaves the phone).
 
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
