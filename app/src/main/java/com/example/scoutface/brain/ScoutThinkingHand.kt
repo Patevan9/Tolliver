@@ -46,10 +46,10 @@ class ScoutThinkingHand {
 
     companion object {
         /**
-         * Only real long thoughts show it. Offline answers often take a few seconds, and at 2.5 s
-         * the owner saw it on nearly every question. He says "Let me think about that." at 5 s.
+         * Only real long thoughts show it. Offline answers often take a few seconds: at 2.5 s
+         * the owner saw it too often, at 6 s never. He says "Let me think about that." at 5 s.
          */
-        const val WAIT_MS = 6000f
+        const val WAIT_MS = 4000f
         const val RISE_MS = 700f
 
         /** Shorter than the pause he already takes before speaking (650 ms), so it is gone in time. */
