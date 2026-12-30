@@ -22,6 +22,11 @@ jobs:
       matrix:
         include:
           - { name: update, part: update, api: 34, camera: emulated, baseline: 0 }
+          # Repeats: the emulator program sometimes dies here, which leaves the restore unchecked.
+          - { name: update-b, part: update, api: 34, camera: emulated, baseline: 0 }
+          - { name: update-c, part: update, api: 34, camera: emulated, baseline: 0 }
+          - { name: update-d, part: update, api: 34, camera: emulated, baseline: 0 }
+          - { name: update-e, part: update, api: 34, camera: emulated, baseline: 0 }
           - { name: reset-13, part: reset, api: 33, camera: emulated, baseline: 0 }
           - { name: reset-14, part: reset, api: 34, camera: emulated, baseline: 0 }
           - { name: reset-15, part: reset, api: 35, camera: emulated, baseline: 0 }
