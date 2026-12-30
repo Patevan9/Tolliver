@@ -1,6 +1,7 @@
 package com.example.scoutface
 
 import android.util.Log
+import com.example.scoutface.brain.ScoutSafety
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -66,6 +67,13 @@ class GeminiClient(
     // =======================
     // INTERNAL STATE
     // =======================
+
+    private val SAFETY_CATEGORIES = listOf(
+        "HARM_CATEGORY_HARASSMENT",
+        "HARM_CATEGORY_HATE_SPEECH",
+        "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+        "HARM_CATEGORY_DANGEROUS_CONTENT"
+    )
 
     private val requestInFlight            = AtomicBoolean(false)
     private val cooldownUntilMs            = AtomicLong(0L)
@@ -158,6 +166,11 @@ class GeminiClient(
                     "generationConfig",
                     JSONObject().put("maxOutputTokens", 600)
                 )
+                .put("safetySettings", JSONArray().apply {
+                    for (category in SAFETY_CATEGORIES) {
+                        put(JSONObject().put("category", category).put("threshold", "BLOCK_MEDIUM_AND_ABOVE"))
+                    }
+                })
 
             OutputStreamWriter(conn.outputStream).use {
                 it.write(payload.toString())
@@ -201,6 +214,14 @@ class GeminiClient(
             val finishReason = candidate?.optString("finishReason").orEmpty()
             if (finishReason.isNotBlank()) {
                 Log.e("ScoutGemini", "finishReason=$finishReason")
+            }
+
+            // Answered here, not passed on: returning null would hand the same question to the
+            // offline brain. Also drops the half answer that can come with a refusal.
+            val blockReason = json.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+            if (ScoutSafety.refusedByCloud(blockReason, finishReason)) {
+                Log.e("ScoutGemini", "Refused: $blockReason $finishReason")
+                return ScoutSafety.decline()
             }
 
             val rawText = candidate

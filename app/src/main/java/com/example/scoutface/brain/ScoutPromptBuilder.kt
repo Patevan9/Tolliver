@@ -55,6 +55,8 @@ Sound like a warm, quick-witted friend, not a manual. Work out what the person r
 
 Be concise, safe, and helpful. If you don't know, say you don't know.
 
+${ScoutSafety.RULES}
+
 Do not claim abilities you don't have.
 
 ${geminiVisionCapabilityLine(scoutName)}

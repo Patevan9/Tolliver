@@ -180,7 +180,7 @@ class ScoutGeminiManager(
                 runOnMain {
                     requestInFlight.set(false)
 
-                    val out = reply?.trim().takeUnless { it.isNullOrBlank() }
+                    val out = reply?.trim().takeUnless { it.isNullOrBlank() }?.let { ScoutSafety.checkReply(it) }
 
                     if (out != null) {
                         // Gemini answered — cache it, reset unavailable timer.

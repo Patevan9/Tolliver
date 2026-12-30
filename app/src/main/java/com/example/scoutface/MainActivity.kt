@@ -110,6 +110,7 @@ import com.example.scoutface.brain.ScoutMemoryPhraser
 import com.example.scoutface.brain.ScoutPostBootQuietGate
 import com.example.scoutface.brain.ScoutPresenceStreakTracker
 import com.example.scoutface.brain.ScoutReturnGreetingGate
+import com.example.scoutface.brain.ScoutSafety
 import com.example.scoutface.brain.ScoutArrivalAcknowledgmentGate
 import com.example.scoutface.brain.ScoutStaleResultGuard
 import com.example.scoutface.brain.StaleFact
@@ -5950,6 +5951,8 @@ Do not offer a list of topics or examples. Pick one thing and say it naturally.
 
 If unsure, say you do not know yet.
 
+${ScoutSafety.RULES}
+
 Give a warm, natural answer in two or three sentences. Be conversational but concise.
 
 Respond only with $scoutName's next reply.
@@ -6062,7 +6065,7 @@ Respond only with $scoutName's next reply.
                     // Gemini deliverResult above, applied after the existing
                     // identity-leak cleanup rather than instead of it.
                     deliverAiResult(
-                        ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, cleanOfflineReply(reply.trim())),
+                        ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, ScoutSafety.checkReply(cleanOfflineReply(reply.trim()))),
                         myBusyBrainGenerationId
                     )
                 } else {
@@ -7101,6 +7104,16 @@ Respond only with $scoutName's next reply.
     }
 
     private fun handleQuery(qNorm: String) {
+
+        // First of all: somebody in trouble is answered at once, at any hour, without either
+        // brain, and requests he should not help with never reach one.
+        ScoutSafety.answerFor(qNorm)?.let { answer ->
+            pendingCalendarFollowup = null
+            supersedeAnyPendingGeneration()
+            pendingAiAnswer = null
+            respond(answer)
+            return
+        }
 
         // Calendar Follow-up: resolve or drop a pending clarification/check-in
         // before anything else -- unconditional, not gated by busyBrainState
