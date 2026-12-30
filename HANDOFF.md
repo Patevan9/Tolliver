@@ -344,7 +344,10 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick: "he is working rather well." The part about staying quiet when it is not for him has not been reported on.
 - Thinking hand: never seen at 6 s. Now 4 s (`e62353f`), Patrick's choice.
 - He once said 7:30 in the morning in the afternoon, then was right. Likely cause, not proven without a report: only a few exact phrasings reached the clock, and anything else went to a brain that was never told the time. Now `ScoutTimeQuestion` catches the ordinary ways of asking, the offline brain gets the real time when a question mentions time (it stays on the phone), and Gemini is told never to guess it. No new data goes to Gemini.
-- Not built as an APK yet. Next version number: 1018. 892 unit tests pass.
+- Patrick then asked for the welcome and the icon in the same build, to test everything at once. Each is its own commit.
+- Welcome (`ScoutWelcome`): "Hi! I'm <name>." plus his wording, in place of the first face greeting. Said once per install, so people updating hear it once too. It counts only when spoken or stopped by a tap, and a failed voice tries again. Reset Memory does not bring it back. A new name in Settings is said back on returning to his face. Both use the normal speech path, so captions follow the setting.
+- Launcher icon from the 1024 original: adaptive, round, themed one-color. His animated face is unchanged. Differs from the original by at most 2 of 255. Checked in circle, squircle, rounded square and teardrop drawings, not yet on a phone's home screen.
+- Version 1018. 894 unit tests pass.
 
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.

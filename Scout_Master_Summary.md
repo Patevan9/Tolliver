@@ -1547,3 +1547,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 16, December 30, 2026:** he has his own offline listener for his name (sherpa-onnx) while waiting to be called, because the phone's speech service kept losing it. Details in `HANDOFF.md`.
 
 **Test 17, December 30, 2026:** the Test 16 listener failed on the phone and was removed. Whoever looks at him and talks no longer needs to say his name; a still mouth means somebody else is talking.
+
+**Test 18, December 30, 2026:** Test 17 worked well on the phone. Added: thinking hand at 4 seconds, the time always from the clock, a one-time welcome, saying a new name back, and the official launcher icon.
