@@ -1539,3 +1539,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **After-beta plan written, December 29, 2026:** `After_Beta_Plan.md`. Renovate, not rebuild.
 
 **Content safeguards, December 30, 2026:** `ScoutSafety` checks questions and answers on the phone for both brains, with fixed caring replies for suicide risk, emergencies and low blood sugar. Play bundle 1013 replaces 1012.
+
+**Test 14, December 30, 2026:** he answers "Yes?" or "I'm listening." when only his name is called. Play 1014 prepared and on hold; 1013 is the fallback.

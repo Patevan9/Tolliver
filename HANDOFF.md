@@ -266,3 +266,11 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick: "no matter how many times I say Tolliver. He doesn't start talking till I say 'Tolliver, hello'."
 - Cause found in the code, same in 1013: hearing only his name, he waits silently for 15 s by design (`ScoutNameCall`), with only a brief brow raise. "Tolliver, hello" is a greeting, so he answers. The name may also be reaching the phone's speech service late or misheard; not checked on the phone.
 - Suggested smallest fix: a short spoken "Yes?" after the bare name, with a pause first so he doesn't talk over a question. Needs Patrick's go-ahead and a new build (1014).
+
+## Test 14 and Play 1014 (December 30, 2026): name-call fix only
+- Approved by Patrick as the one change after 1013. Built from `8c7ddc9`. 870 unit tests pass.
+- A bare "Tolliver" now gets "Yes?" or "I'm listening." about 1.5 s after the voice stops, unless a question has begun. "Tolliver, Tolliver" counts as one call. No second answer within 4 s. His own answer is ignored if the microphone hears it, and is not saved in the chat history.
+- The earlier brow raise was hidden because he was listening, so a bare call got no visible sign at all.
+- Test 14 APK SHA-256 `b355a699057622ab7fe6f4faabc96b7662535d967dfa331f85775db3a17a3ca1`, sent to Patrick. Same key, permissions and native libraries as test 11. Compared with test 11 it also has the 1012 and 1013 changes (AI-name pop-up removed, safety checks).
+- Play 1014 SHA-256 `981046f1a86d9ccfec5e8bb5049ce73606e82e42e4c46faf49a503336c22e31e`, READY. **On hold: do not send or upload until Patrick says Test 14 works.** 1013 stays the fallback. Next version code 1015.
+- If he answers late: the phone's speech service may hold the name for up to 5 s of silence first (its wake setting). That wait was not changed.
