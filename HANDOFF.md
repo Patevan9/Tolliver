@@ -338,6 +338,8 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Measured with computer voices and made-up rooms, and an assumed loudness scale: "Tolliver" 24 of 24 in each of 4 rooms (Test 16's listener: 1 of 24 in the worst), two other names 92 of 96, steady noise 0 of 96. Not measured: real mouths, the phone's real loudness scale, television.
 - The report has `LOOK` lines (never words): `mouth` (12 or more is talking, under 5 is still), `room` and `voice` loudness. Tune with these.
 
+- Sent December 30: built from `b1c999a`, code 1017, SHA-256 `569cbc10...f3a6`, 116 MB, same key and permissions as Test 15. 889 unit tests pass; the emulator update, reset and report jobs pass. No Play file built. Waiting for Patrick's phone test.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
