@@ -1,2 +1,4 @@
 Computer voices made with Piper, voice en_US-libritts (LibriTTS, CC BY 4.0, openslr.org/60).
+talk-known_missed_call2 is his name, but the listener misses it on a PC too. Every file is named after
+what a PC makes of it; Android has to give the same answers.
 Used only for testing, never part of the app.

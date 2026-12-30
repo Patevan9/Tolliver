@@ -109,10 +109,12 @@ check "face model runs" "grep -q 'Face model ready' '$OUT/face_model.txt'"
 check "old default name became Tolliver"  "grep -q 'scout|name|Tolliver' '$OUT/db_after.txt'"
 check "app is running after update" alive
 
+"$ADB" logcat -v time > "$OUT/live.log" 2>&1 &
 PID=$(adb shell pidof $PKG | tr -d '\r')
 adb shell wm size 2184x1968; sleep 5; shot 2_unfolded
 adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
+online || died
 check "a safety copy of his memories was made" "adb shell run-as $PKG ls no_backup/memory_copy | grep -q scout_truth.db"
 check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 
