@@ -91,3 +91,16 @@ Needs changing before review:
 ## First closed test upload: bundle 1013 (December 30, 2026)
 - Built from `f363ed6` (content safeguards). SHA-256 `4ca3f8a7632660cbec43216223fa53a9355d5f443cc3e38e70e973babee605c9`, 90,235,891 bytes. 866 unit tests pass, checks READY. Update test on the emulator: see HANDOFF. The next upload must be 1014 or higher.
 - Tested on the real offline brain (about 35 questions) and real Gemini (about 35 calls, until the free limit). Gemini refusal handling is unit tested, not seen live.
+
+## Data safety audit of bundle 1013 (December 30, 2026): use this over the older draft above
+Checked in the finished bundle and source. No code changed.
+| Type | Collected | Shared | Ephemeral | Required? | Purpose |
+|---|---|---|---|---|---|
+| Approximate location | yes | yes (cautious) | no | optional | App functionality |
+| Other in-app messages | yes | yes (cautious) | no | optional | App functionality |
+| Other user-generated content | yes | no | no | optional | App functionality |
+| Diagnostics | yes | no | no | required | Analytics |
+| Device or other IDs | yes | no | no | required | Analytics |
+| Voice, app interactions, everything else | not declared | | | | |
+- Verified: no advertising ID permission or library; our own connections all use https; location and Gemini need the consent screen; our code never records audio.
+- Not verified: the full ML Kit and Data safety help pages (blocked here), and what the phone's speech service sends.
