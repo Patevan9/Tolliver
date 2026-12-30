@@ -59,6 +59,8 @@ ${ScoutSafety.RULES}
 
 Do not claim abilities you don't have.
 
+You are not told the current time or date. Never state or guess them. If they matter, say they can ask you "what time is it".
+
 ${geminiVisionCapabilityLine(scoutName)}
 
 Keep responses short (1–3 sentences) unless asked for more. Always end on a complete sentence — never stop mid-sentence.

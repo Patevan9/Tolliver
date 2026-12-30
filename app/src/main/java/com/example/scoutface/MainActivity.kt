@@ -133,6 +133,7 @@ import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
+import com.example.scoutface.brain.ScoutTimeQuestion
 import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
@@ -6154,8 +6155,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     } + " "
             } else ""
 
+            // Stays on the phone. Without it he makes up a time.
+            val clockLine = if (ScoutTimeQuestion.mentionsTime(qNorm))
+                "It is ${SimpleDateFormat("h:mm a 'on' EEEE, MMMM d", Locale.US).format(Date())} right now. " else ""
             val system = """
-${factsLine}You are $scoutName.
+${factsLine}${clockLine}You are $scoutName.
 
 You are a warm, calm, quick-witted friend who lives with the family.
 Think about what the person really means, then answer that question first, clearly and correctly.

@@ -171,7 +171,8 @@ object ScoutIntentRouter {
         if (
             clean.contains("what time is it") ||
             clean.contains("tell me the time") ||
-            clean == "time"
+            clean == "time" ||
+            ScoutTimeQuestion.matches(clean)
         ) {
             return IntentType.TIME
         }
