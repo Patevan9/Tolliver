@@ -259,4 +259,4 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick chose 1013 for closed testing and to add no more features. Language question answered Yes. Profanity filter moved to `After_Beta_Plan.md`.
 - Safety check tried on 664 ordinary test sentences and 2,377 of his own and test lines: none blocked or changed.
 - The December 29 privacy page and December 28 terms page are live.
-- reset-14 and report-14 did not finish for `f363ed6` because the emulator died. Re-run started; reset passed on Android 13, 15 and 16.
+- reset-14 and report-14: emulator died on the first try, all checks PASS on the re-run. Reset also passed on Android 13, 15 and 16. The full offline brain in 1013 still needs a real phone.
