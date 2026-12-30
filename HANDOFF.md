@@ -254,3 +254,9 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Word checks catch clear cases only. They cannot catch everything.
 - Next: Patrick redoes the content rating with the answers in `Play_Store_Beta.md`, and uploads 1013.
 - Emulator update test for `f363ed6`: all checks PASS (memories survive, damaged memories restored, no crashes).
+
+## Decision: keep bundle 1013 (December 30, 2026)
+- Patrick chose 1013 for closed testing and to add no more features. Language question answered Yes. Profanity filter moved to `After_Beta_Plan.md`.
+- Safety check tried on 664 ordinary test sentences and 2,377 of his own and test lines: none blocked or changed.
+- The December 29 privacy page and December 28 terms page are live.
+- reset-14 and report-14 did not finish for `f363ed6` because the emulator died. Re-run started; reset passed on Android 13, 15 and 16.

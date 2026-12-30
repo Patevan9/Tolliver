@@ -23,6 +23,7 @@ His face, movement, personality, memories, working offline, and asking before he
 - Untangle overlapping timers and rules, like the ones that blocked "welcome back".
 - Rely less on exact phrases, letting his brain help work out what people mean.
 - Add automatic tests of whole conversations.
+- Possible: a profanity filter, so he never says strong swear words, even when told to repeat one (he did in a December 30 test of bundle 1013). Afterwards, redo the content rating's language answer.
 
 ## Separate plans, unchanged
 `Licensing_Plan.md`, `Cloud_AI_Plan.md`.
