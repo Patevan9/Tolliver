@@ -161,11 +161,11 @@ class DiagLog(private val db: DiagnosticDb) {
         STARTLISTENING_CALLED, STARTLISTENING_EXCEPTION
     }
 
-    /** Where his name was found: his own ears, the finished words, an early guess, or a turn that ended in "no match". */
-    enum class NameSource { EARS, FINAL, EARLY, NO_MATCH }
+    /** Where his name was found: the finished words, an early guess, or a turn that ended in "no match". */
+    enum class NameSource { FINAL, EARLY, NO_MATCH }
 
-    /** What his own name listener did. PASSED_ON: the sound went to the phone's speech service. */
-    enum class EarsEvent { READY, NOT_USED, TOO_SLOW, MIC_FAILED, NAME_ALONE, QUESTION, GREETING, TALK, PASSED_ON, UNDERSTOOD, NOT_UNDERSTOOD, NOT_TAKEN }
+    /** Why talk without his name was or was not taken as meant for him. */
+    enum class LookResult { CALL, PHRASE, MISHEARD_WORD, PHRASE_IGNORED, NOT_LOOKING, TOO_SHORT, TOO_LONG, WEAK }
 
     /** Why a received speech result was discarded after receipt. */
     enum class DiscardReason {
@@ -366,14 +366,16 @@ class DiagLog(private val db: DiagnosticDb) {
         formatSelfEchoDiscard(charCount, gapAfterResponseMs)
     }
 
-    /** Never any words or sound. */
-    fun logEars(event: EarsEvent) = safe("EARS") { "event=${event.name.lowercase()}" }
-
     /**
      * His name was recognized on its own or in the phone's early guesses. Never the words.
      */
     fun logNameHeard(source: NameSource) = safe("NAME") {
         "source=${source.name.lowercase()}"
+    }
+
+    /** Somebody talked without his name. Mouth movement (12 is talking) and loudness, never words. */
+    fun logLook(result: LookResult, mouth: Float?, room: Float, voice: Float) = safe("LOOK") {
+        "result=${result.name.lowercase()} mouth=${mouth?.let { (it * 1000).toInt() } ?: "unseen"} room=${room.toInt()} voice=${voice.toInt()}"
     }
 
     /**

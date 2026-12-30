@@ -70,15 +70,6 @@ onboard_start() { onboarded "$KEY"; adb shell am start -W -n $PKG/.MainActivity 
 adb logcat -G 16M; adb logcat -c; adb shell settings put system accelerometer_rotation 1
 say "Device: $(adb shell getprop ro.build.version.release) $(adb shell getprop ro.product.cpu.abilist)"
 host
-if [ "$PART" = ears ]; then
-# PART=ears    his name listener, on recorded voices and with the real microphone code
-check "app installs" "adb install -g '$NEW' | grep -q Success"
-check "test installs" "adb install -g apks/ears-test.apk | grep -q Success"
-timeout 300 "$ADB" shell am instrument -w -e class $PKG.ScoutNameListenerTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/ears.txt"
-adb logcat -d -s EarsTest | cut -c1-200
-check "name listener works on Android" "grep -q '^OK (3 tests)' '$OUT/ears.txt'"
-exit $FAIL
-fi
 if [ "$PART" = update ]; then
 check "previous version installs" "adb install -g '$OLD' | grep -q Success"
 onboarded "$KEY"
@@ -109,12 +100,10 @@ check "face model runs" "grep -q 'Face model ready' '$OUT/face_model.txt'"
 check "old default name became Tolliver"  "grep -q 'scout|name|Tolliver' '$OUT/db_after.txt'"
 check "app is running after update" alive
 
-"$ADB" logcat -v time > "$OUT/live.log" 2>&1 &
 PID=$(adb shell pidof $PKG | tr -d '\r')
 adb shell wm size 2184x1968; sleep 5; shot 2_unfolded
 adb shell wm size 2520x1080; sleep 5; shot 3_folded
 adb shell wm size reset; sleep 4
-online || died
 check "a safety copy of his memories was made" "adb shell run-as $PKG ls no_backup/memory_copy | grep -q scout_truth.db"
 check "same process survives fold and unfold" "[ -n '$PID' ] && [ '$PID' = \"\$(adb shell pidof $PKG | tr -d '\r')\" ]"
 

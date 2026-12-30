@@ -1545,3 +1545,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 15, December 30, 2026:** the phone is told his name and its early guesses are checked for it, because the diagnostic report showed the name getting lost. "Welcome back" after 90 seconds.
 
 **Test 16, December 30, 2026:** he has his own offline listener for his name (sherpa-onnx) while waiting to be called, because the phone's speech service kept losing it. Details in `HANDOFF.md`.
+
+**Test 17, December 30, 2026:** the Test 16 listener failed on the phone and was removed. Whoever looks at him and talks no longer needs to say his name; a still mouth means somebody else is talking.

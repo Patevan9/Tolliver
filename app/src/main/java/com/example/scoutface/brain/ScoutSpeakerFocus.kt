@@ -82,6 +82,10 @@ class ScoutSpeakerFocus {
         return largest
     }
 
+    /** How much the mouth of the face he is looking at moves. Null when it cannot be seen well enough. */
+    fun focusMouthMotion(): Float? =
+        if ((focusId?.let { history[it]?.size } ?: 0) < MIN_SAMPLES) null else mouthMotion(focusId)
+
     fun reset() {
         history.clear()
         focusOn(null)

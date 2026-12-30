@@ -1217,21 +1217,6 @@ class SettingsActivity : AppCompatActivity() {
                 "tensorflow.org\n\n" +
 
                 "──────────────────────────\n" +
-                "HEARING HIS NAME\n\n" +
-
-                "sherpa-onnx and its Zipformer speech model\n" +
-                "Apache 2.0 · by the k2-fsa / Next-gen Kaldi team\n" +
-                "github.com/k2-fsa/sherpa-onnx\n\n" +
-
-                "LibriSpeech, used to train that model\n" +
-                "CC BY 4.0 · Vassil Panayotov, Daniel Povey and others\n" +
-                "openslr.org/12\n\n" +
-
-                "ONNX Runtime\n" +
-                "MIT License · Copyright © Microsoft Corporation\n" +
-                "onnxruntime.ai\n\n" +
-
-                "──────────────────────────\n" +
                 "CAMERA & VISION\n\n" +
 
                 "Google ML Kit (Face Detection, Image Labeling)\n" +

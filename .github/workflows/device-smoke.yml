@@ -27,7 +27,6 @@ jobs:
           - { name: reset-15, part: reset, api: 35, camera: emulated, baseline: 0 }
           - { name: reset-16, part: reset, api: 36, camera: emulated, baseline: 0 }
           - { name: report-14, part: report, api: 34, camera: emulated, baseline: 0 }
-          - { name: ears-14, part: ears, api: 34, camera: none, baseline: 0 }
           # The emulator program itself crashes (core dump) about 15 s after the main
           # screen opens, with the previous version too, so the face is checked early.
           - { name: brain-13, part: brain, api: 33, camera: emulated, baseline: 0 }
@@ -72,13 +71,6 @@ jobs:
         with:
           path: x86libs
           key: llama-b8946-x86_64-v1
-      # Test only, as above: the name listener's own library for the emulator's processor.
-      - name: Get emulator name listener libraries
-        run: |
-          curl -sSLf --retry 5 --retry-all-errors --retry-delay 20 -o /tmp/ears.aar https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/main/android/aar/sherpa-onnx-2.0.4.aar
-          echo "5f52167e965994ce6f2ee5e1c5c252e116b6d77b8d5295c0b7033507c5d11211  /tmp/ears.aar" | sha256sum -c
-          mkdir -p app/src/main/jniLibs/x86_64
-          unzip -jo /tmp/ears.aar jni/x86_64/libonnxruntime.so jni/x86_64/libsherpa-onnx-jni.so -d app/src/main/jniLibs/x86_64
       - name: Build previous (main) and current versions with the same key
         run: |
           mkdir -p apks
@@ -87,7 +79,6 @@ jobs:
           # Both versions get the emulator build settings; app code is untouched.
           for d in . ../old; do mkdir -p $d/app/src/main/jniLibs/x86_64; cp x86libs/*.so $d/app/src/main/jniLibs/x86_64/; done
           cp app/build.gradle.kts ../old/app/build.gradle.kts
-          cp -r app/libs ../old/app/
           cp app/src/main/cpp/CMakeLists.txt ../old/app/src/main/cpp/CMakeLists.txt
           # Plugin downloads occasionally fail; try again before giving up.
           build() { for n in 1 2 3 4 5; do ./gradlew assembleDebug -q -PsmokeAbi=x86_64 && return 0; ./gradlew --stop > /dev/null; sleep $((n * 30)); done; return 1; }
@@ -95,10 +86,6 @@ jobs:
           cp ../old/app/build/outputs/apk/debug/*.apk apks/old.apk
           build
           cp app/build/outputs/apk/debug/*.apk apks/new.apk
-          if [ "${{ matrix.part }}" = ears ]; then
-            ./gradlew assembleDebugAndroidTest -q -PsmokeAbi=x86_64
-            cp app/build/outputs/apk/androidTest/debug/*.apk apks/ears-test.apk
-          fi
           rm -rf ../old
           # Free their memory for the emulator.
           ./gradlew --stop; pkill -f KotlinCompileDaemon || true

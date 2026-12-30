@@ -329,7 +329,17 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - The earlier measurements were too clean. Same listener with made-up echo and noise: 23 of 24 clean and near, 21 quiet voice, 11 with some echo, 1 with more echo. A lower threshold does not help, and the model's own text is too poor to use for questions.
 - Proposal, waiting for Patrick: when somebody looks at him and speaks, the name is not needed. A short sound gets "Yes?", a question gets its answer. Uses the phone's own speech service, works with any name, and the listener (about 90 MB of download) can go. Risk: he may answer talk meant for somebody else while they look at him.
 
+## Test 17: look at him and talk, no name needed (December 30, 2026)
+- Patrick approved: whoever looks at him and talks is answered, and the Test 16 listener is removed. Code is Test 15 plus this.
+- Rules in `brain/ScoutLookAndTalk`. A question from somebody looking at him is answered. Something short the phone cannot make out gets "Yes?" about 2 s after it ends. Works with any name. His name still works as in Test 15 when nobody looks.
+- **Facing him is not the same as addressing him** (Patrick: most important, needs real-world testing). If the camera sees the mouth clearly still while a voice talks, he stays quiet, and does not give the "just say my name first" reminder either. If the mouth cannot be judged, questions are answered and other remarks are not. He cannot tell when somebody looks at him but talks to another person.
+- The 22 s wait is fixed: room noise reported as speech no longer holds back "Yes?".
+- After 3 calls that led nowhere in 3 minutes, he also wants to see the mouth move.
+- Measured with computer voices and made-up rooms, and an assumed loudness scale: "Tolliver" 24 of 24 in each of 4 rooms (Test 16's listener: 1 of 24 in the worst), two other names 92 of 96, steady noise 0 of 96. Not measured: real mouths, the phone's real loudness scale, television.
+- The report has `LOOK` lines (never words): `mouth` (12 or more is talking, under 5 is still), `room` and `voice` loudness. Tune with these.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
+   - If Test 17 succeeds, Patrick prefers this simpler wording (December 30): "Just look at me and say hello, or ask me a question. You can also call me by my name." Not built.
 3. New launcher icon, a separate change, made from `design/icon/tolliver_icon_1024.png`: adaptive, round and themed monochrome. Keep the face, colors and proportions. Check different launcher shapes. His animated face in the app stays as it is.

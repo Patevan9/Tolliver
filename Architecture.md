@@ -144,7 +144,7 @@ See §8 (Face Recognition) — `PeopleDb` (`scout_people.db`) is the face-recogn
 
 ## 9. SpeechRecognizer
 
-While he waits to be called, `ScoutNameListener` (sherpa-onnx, on the phone) listens for his name and greetings; the rules are in `brain/ScoutEars`. It is used only when his name is Tolliver. Otherwise, and in every conversation:
+His name is not needed when somebody looks at him and talks: see `brain/ScoutLookAndTalk`.
 
 Android's built-in `SpeechRecognizer` API, not a custom STT model. Two separate recognizer `Intent` configurations, built by a shared `buildRecognizerIntent(silenceMs, possiblySilenceMs)` helper:
 - **Wake-word listening** (waiting to hear Scout's name): shorter silence timeouts (5s/4s).
