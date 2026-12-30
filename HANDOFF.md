@@ -274,3 +274,9 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Test 14 APK SHA-256 `b355a699057622ab7fe6f4faabc96b7662535d967dfa331f85775db3a17a3ca1`, sent to Patrick. Same key, permissions and native libraries as test 11. Compared with test 11 it also has the 1012 and 1013 changes (AI-name pop-up removed, safety checks).
 - Play 1014 SHA-256 `981046f1a86d9ccfec5e8bb5049ce73606e82e42e4c46faf49a503336c22e31e`, READY. **On hold: do not send or upload until Patrick says Test 14 works.** 1013 stays the fallback. Next version code 1015.
 - If he answers late: the phone's speech service may hold the name for up to 5 s of silence first (its wake setting). That wait was not changed.
+
+## Test 14 feedback (December 30, 2026): not passed yet, 1014 still on hold
+- "Tolliver, what time is it?" got nothing; "Tolliver? Tolliver? Tolliver? What time is it?" was answered. Cause not proven. Three candidates in the code: (1) the phone is asked to wait for 5 s of silence before handing over the words, and talking again restarts that wait; (2) the name was misheard, and without the name he stays quiet; (3) the microphone was between listening turns.
+- The Diagnostic Report can tell them apart: each SPEECH line has the time, `wake=` and the number of letters (about 24 for the first try, 51 for the second, 76 for both together). No words are stored. Asked Patrick for it.
+- No "welcome back" after "over 2 minutes": the limit is 3 minutes (`ScoutReturnGreetingGate.GONE_MS`), so he stayed quiet by design. Patrick to choose a shorter time.
+- Nothing changed in the code.
