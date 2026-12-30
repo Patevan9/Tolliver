@@ -287,3 +287,11 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Name alone, 11:43:33 to 11:44:14: three turns ended in error 7 ("no match") and one gave a result that was dropped without a log line. `ScoutNameCall` was never reached, or not matched, so the test 14 fix had nothing to answer.
 - Proposed, waiting for Patrick's go-ahead: (1) pass his current name, read from TruthDb, to the recognizer as `EXTRA_BIASING_STRINGS` (Android 13+, only a hint, the engine may ignore it); (2) turn on partial results and use the last one, only for his name, when a turn ends in error 7 or the final text lacks it (known offline-recognizer behaviour, not proven on this phone); (3) log one-word drops without the word; (4) "welcome back" after 90 s instead of 3 minutes.
 - No code changed. 1014 stays on hold.
+
+## Test 15 (December 30, 2026): catching his name when the phone drops it
+- Approved by Patrick ("Anything that is better for the user"; users must not be forced to rename him). Built from `c4ff89f`, versionCode 1015. APK SHA-256 `28017bbb410c670e2f2533b64931772dec006c8273c1b7ccd7bdf1cfc4c9ef48`.
+- His current name goes to the recognizer as a hint (Android 13+). Partial results are on, read only for his name (`ScoutEarlyName`). If the final words or a "no match" turn lost the name, he still counts as called. He can say "Yes?" before the turn ends once the voice has been quiet 1.3 s.
+- The report now has `NAME source=final|early|no_match`, and dropped single words show as `too_short` with the letter count. No words.
+- "Welcome back" after 90 s away (was 3 minutes).
+- Not proven: whether the phone uses the hint, or whether its early guesses contain his name. The next report will show it.
+- Not built: Play 1015. 1014 is on hold and outdated; 1013 is the fallback. If this fails on the phone, the next idea is a small on-device listener for his name (bigger job, ask first).

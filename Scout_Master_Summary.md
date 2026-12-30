@@ -1541,3 +1541,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Content safeguards, December 30, 2026:** `ScoutSafety` checks questions and answers on the phone for both brains, with fixed caring replies for suicide risk, emergencies and low blood sugar. Play bundle 1013 replaces 1012.
 
 **Test 14, December 30, 2026:** he answers "Yes?" or "I'm listening." when only his name is called. Play 1014 prepared and on hold; 1013 is the fallback.
+
+**Test 15, December 30, 2026:** the phone is told his name and its early guesses are checked for it, because the diagnostic report showed the name getting lost. "Welcome back" after 90 seconds.
