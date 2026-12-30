@@ -22,13 +22,6 @@ jobs:
       matrix:
         include:
           - { name: update, part: update, api: 34, camera: emulated, baseline: 0 }
-          # Side by side: is it the name listener that ends the emulator in the update test?
-          - { name: update-b, part: update, api: 34, camera: emulated, baseline: 0 }
-          - { name: update-c, part: update, api: 34, camera: emulated, baseline: 0 }
-          - { name: update-nocam, part: update, api: 34, camera: none, baseline: 0 }
-          - { name: update-noears-a, part: update, api: 34, camera: emulated, baseline: 0, noears: 1 }
-          - { name: update-noears-b, part: update, api: 34, camera: emulated, baseline: 0, noears: 1 }
-          - { name: update-noears-c, part: update, api: 34, camera: emulated, baseline: 0, noears: 1 }
           - { name: reset-13, part: reset, api: 33, camera: emulated, baseline: 0 }
           - { name: reset-14, part: reset, api: 34, camera: emulated, baseline: 0 }
           - { name: reset-15, part: reset, api: 35, camera: emulated, baseline: 0 }
@@ -81,7 +74,6 @@ jobs:
           key: llama-b8946-x86_64-v1
       # Test only, as above: the name listener's own library for the emulator's processor.
       - name: Get emulator name listener libraries
-        if: "!matrix.noears"
         run: |
           curl -sSLf --retry 5 --retry-all-errors --retry-delay 20 -o /tmp/ears.aar https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/main/android/aar/sherpa-onnx-2.0.4.aar
           echo "5f52167e965994ce6f2ee5e1c5c252e116b6d77b8d5295c0b7033507c5d11211  /tmp/ears.aar" | sha256sum -c

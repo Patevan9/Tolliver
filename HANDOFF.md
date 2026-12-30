@@ -316,6 +316,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Licenses in `assets/licenses/NameListener-LICENSES.txt` and Settings, Licenses.
 - Before a Play build: check the bundle size, and read the Data safety answers again (no new data leaves the phone).
 
+### Test 16 sent (December 30, 2026)
+- Built from `70377bd`, code 1016, SHA-256 `d22cec1c...e559`, 206 MB. 886 unit tests pass. Same key and permissions as Test 15. No Play file built. 1013 is the fallback.
+- On an Android 14 emulator the listener gave the same answers as on the PC, and the microphone started and stopped cleanly (`ScoutNameListenerTest`).
+- The emulator died once in the update test, after the memory checks. Cause unknown. It then passed 4 of 4 times with the listener and 3 of 3 without. Watch for it.
+- Not tested anywhere: the hand-over of a one-breath question, real voices, battery and heat.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
