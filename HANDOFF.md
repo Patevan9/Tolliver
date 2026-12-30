@@ -280,3 +280,10 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - The Diagnostic Report can tell them apart: each SPEECH line has the time, `wake=` and the number of letters (about 24 for the first try, 51 for the second, 76 for both together). No words are stored. Asked Patrick for it.
 - No "welcome back" after "over 2 minutes": the limit is 3 minutes (`ScoutReturnGreetingGate.GONE_MS`), so he stayed quiet by design. Patrick to choose a shorter time.
 - Nothing changed in the code.
+
+## Diagnostic report read (December 30, 2026): the phone loses his name
+- The report corrects the first guess: he is not waiting 5 s. Phrases reach him about 1 to 5 s after a listening turn begins. The one answered "Tolliver, what time is it?" came back in about 3 s.
+- While waiting for his name, 17 phrases reached him and only 2 contained it. Several were 15 letters, the length of "what time is it" or "what do you see" without the name. (Some may be other talk in the room; no words are stored.)
+- Name alone, 11:43:33 to 11:44:14: three turns ended in error 7 ("no match") and one gave a result that was dropped without a log line. `ScoutNameCall` was never reached, or not matched, so the test 14 fix had nothing to answer.
+- Proposed, waiting for Patrick's go-ahead: (1) pass his current name, read from TruthDb, to the recognizer as `EXTRA_BIASING_STRINGS` (Android 13+, only a hint, the engine may ignore it); (2) turn on partial results and use the last one, only for his name, when a turn ends in error 7 or the final text lacks it (known offline-recognizer behaviour, not proven on this phone); (3) log one-word drops without the word; (4) "welcome back" after 90 s instead of 3 minutes.
+- No code changed. 1014 stays on hold.
