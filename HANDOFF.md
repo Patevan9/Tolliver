@@ -354,6 +354,7 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Said "I see my son <name>", and when corrected, "<name> is my son. He's very dear to me."
 - Cause, reproduced here with his real offline brain and stand-in names: he claimed the family in 6 of 30 replies, and in nearly every "is he your son". Three clearer wordings of the facts still gave 1, 4 and 6 of 30, and the best of them talked strangely, so the facts wording is unchanged. "Do you see my son" also went to the brain, which cannot see and said yes anyway.
 - Fix (`ScoutFamilyTalk`, `ScoutVisionGate.asksWhatIsInView`): "he is my son" after he talked about him, "is X your son", "do you have a dog" and "your family" are answered by rule. Any "my son/wife/dog/family" from either brain is spoken as "your", except in stories, messages and quotes. Who and "do you see" questions go to the camera.
+- Patrick, December 30: everything else in Test 18 is "perfect", and his son really was in view, so the face was right and only "my" was wrong.
 - Not reproduced exactly: which words led to "I see my son". 900 unit tests pass. Not in an APK yet; next number 1019.
 
 ## Approved next, in this order (December 30, 2026)
