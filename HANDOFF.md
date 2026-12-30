@@ -261,3 +261,8 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - The December 29 privacy page and December 28 terms page are live.
 - reset-14 and report-14: emulator died on the first try, all checks PASS on the re-run. Reset also passed on Android 13, 15 and 16. The full offline brain in 1013 still needs a real phone.
 - December 30, 2026: Patrick chose the official app icon. Saved in `design/icon/` with the plan for the next launcher icon update. Bundle 1013 is unchanged.
+
+## Reported December 30, 2026: calling "Tolliver" gets no answer (test 11 or later code)
+- Patrick: "no matter how many times I say Tolliver. He doesn't start talking till I say 'Tolliver, hello'."
+- Cause found in the code, same in 1013: hearing only his name, he waits silently for 15 s by design (`ScoutNameCall`), with only a brief brow raise. "Tolliver, hello" is a greeting, so he answers. The name may also be reaching the phone's speech service late or misheard; not checked on the phone.
+- Suggested smallest fix: a short spoken "Yes?" after the bare name, with a pause first so he doesn't talk over a question. Needs Patrick's go-ahead and a new build (1014).
