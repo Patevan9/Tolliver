@@ -1555,3 +1555,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Also in Test 19:** a name is only given to a face that was pointed out and seen clearly twice, and he only names objects he is quite sure of.
 
 **After Test 19 (next build):** when he is not sure who somebody is he says so, also in his opening greeting and when asked "Who is this?".
+
+**Also after Test 19 (next build):** he no longer remarks on what people wear or rely on, such as glasses.

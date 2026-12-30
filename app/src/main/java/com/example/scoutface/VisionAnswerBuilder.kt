@@ -2,9 +2,9 @@ package com.example.scoutface
 
 import com.example.scoutface.brain.FactKey
 import com.example.scoutface.brain.ScoutGreetingIdentity
+import com.example.scoutface.brain.ScoutManners
 import com.example.scoutface.brain.ScoutSceneTrust
 import com.example.scoutface.brain.ScoutWhoLine
-import java.util.Locale
 
 private val OBJECT_WHITELIST = setOf(
     // seating
@@ -248,6 +248,7 @@ class VisionAnswerBuilder(
         val filteredObjects = labels
             .map { it.first.lowercase() }
             .filter { it in OBJECT_WHITELIST }
+            .filter { ScoutManners.mayMention(it) }
             .filterNot { it == "dog" || it == "puppy" || it == "cat" || it == "kitten" }
             .distinct()
             .take(3)
@@ -309,11 +310,5 @@ class VisionAnswerBuilder(
         return "$head, and ${articleize(items.last())}"
     }
 
-    private fun articleize(label: String): String {
-        val clean = label.trim().lowercase(Locale.US)
-        if (clean.isBlank()) return "something"
-        val vowels = setOf('a', 'e', 'i', 'o', 'u')
-        val article = if (vowels.contains(clean.first())) "an" else "a"
-        return "$article $clean"
-    }
+    private fun articleize(label: String): String = ScoutManners.withArticle(label)
 }

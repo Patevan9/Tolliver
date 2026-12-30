@@ -370,6 +370,7 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick asked that he say "I see someone, but I'm not sure who it is" rather than guess. `ScoutWhoLine` holds the wording for one and two people.
 - Guesses removed: the opening "I see <name>" greeting accepted a weak match (0.40, no gap to the second-best person), so it may also be where the wrong name was heard; a second face was called by a name still being introduced; "Who is this?" and "Do you recognize me?" went to the brain, which cannot see.
 - 909 unit tests pass. **Not in Test 19.** No APK built; next number 1020, only when Patrick asks.
+- Patrick on Test 19: "He seems better", but tired of "I see <name> and a glasses". `ScoutManners` keeps clothes, glasses, jewelry, makeup and mobility aids out of everything he says he sees, and drops "a" before words like "food". Next build, not in Test 19.
 - Left as is: "What's my name?" and "Who am I?" always answer with the main user's saved name, whoever asks; a dog he sees is called by the saved dog's name.
 
 ## Approved next, in this order (December 30, 2026)
