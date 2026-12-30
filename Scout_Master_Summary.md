@@ -1553,3 +1553,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 18 confirmed, Test 19, December 30, 2026:** Patrick called Test 18 perfect apart from him calling the user's son his own. Test 19 adds only that fix.
 
 **Also in Test 19:** a name is only given to a face that was pointed out and seen clearly twice, and he only names objects he is quite sure of.
+
+**After Test 19 (next build):** when he is not sure who somebody is he says so, also in his opening greeting and when asked "Who is this?".

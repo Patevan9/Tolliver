@@ -3,6 +3,7 @@ package com.example.scoutface
 import com.example.scoutface.brain.FactKey
 import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutSceneTrust
+import com.example.scoutface.brain.ScoutWhoLine
 import java.util.Locale
 
 private val OBJECT_WHITELIST = setOf(
@@ -206,7 +207,6 @@ class VisionAnswerBuilder(
         confirmedFaceName: String? = null,
         knownFaceName: String? = null,
         knownFaceNameScore: Float? = null,
-        pendingIntroName: String? = null,
         secondaryFaceName: String? = null,
         secondaryFaceNameScore: Float? = null,
         lastFaceIdentityUpdatedMs: Long = 0L,
@@ -262,7 +262,7 @@ class VisionAnswerBuilder(
                 val objects = if (filteredObjects.isNotEmpty()) {
                     " I also see ${formatLabelList(filteredObjects)}."
                 } else ""
-                "I see several people.$dogLine$objects"
+                "${ScoutWhoLine.forFaces(faceCount, null)}$dogLine$objects"
             }
 
             faceCount == 2 -> {
@@ -271,17 +271,8 @@ class VisionAnswerBuilder(
                     seesDog -> " I also see a dog nearby."
                     else -> ""
                 }
-                when {
-                    !safeKnownFaceName.isNullOrBlank() && !safeSecondaryFaceName.isNullOrBlank() ->
-                        "I see $safeKnownFaceName and $safeSecondaryFaceName.$dogLine"
-                    !safeKnownFaceName.isNullOrBlank() && !pendingIntroName.isNullOrBlank() ->
-                        "I see $safeKnownFaceName and $pendingIntroName.$dogLine"
-                    !safeKnownFaceName.isNullOrBlank() ->
-                        "I see $safeKnownFaceName and someone else.$dogLine"
-                    !safeSecondaryFaceName.isNullOrBlank() ->
-                        "I see $safeSecondaryFaceName and someone else.$dogLine"
-                    else -> "I see two people.$dogLine"
-                }
+                // Somebody he was told about but has not recognized yet is not named here.
+                "${ScoutWhoLine.forFaces(2, safeKnownFaceName, safeSecondaryFaceName)}$dogLine"
             }
 
             faceCount == 1 -> {
@@ -290,8 +281,6 @@ class VisionAnswerBuilder(
                 // VisionUtils.faceFingerprintFromBoxStable), not a person identity, so
                 // reusing it to name whoever is CURRENTLY in that same screen position would
                 // reintroduce exactly the kind of wrong-name risk this fix removes elsewhere.
-                val knownName = safeKnownFaceName?.trim()?.takeIf { it.isNotBlank() }
-
                 val objectLine = when {
                     seesDog && !dogKnownName.isNullOrBlank() -> " ${dogKnownName} is nearby too."
                     seesDog -> " I also see a dog nearby."
@@ -300,11 +289,7 @@ class VisionAnswerBuilder(
                     else -> ""
                 }
 
-                if (knownName != null) {
-                    "I see $knownName.$objectLine"
-                } else {
-                    "I see one person in front of me.$objectLine"
-                }
+                "${ScoutWhoLine.forFaces(1, safeKnownFaceName)}$objectLine"
             }
 
             seesDog && !dogKnownName.isNullOrBlank() -> "I see ${dogKnownName} nearby."

@@ -366,6 +366,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Test 19 sent December 30: app code `b0aadcc`, code 1019, SHA-256 `52acc148...31eb`, 116 MB, same key and permissions as Test 18. Emulator: 9 of 10 jobs pass; in 1 of the 5 repeated update jobs the emulator program exited before the restore was checked, as before. No Play file built. Waiting for Patrick's phone test.
 - In Test 19, together with the family fix. The first 1019 file (without this) was never sent. 906 unit tests pass.
 
+## Not sure who it is (December 30, 2026, after Test 19)
+- Patrick asked that he say "I see someone, but I'm not sure who it is" rather than guess. `ScoutWhoLine` holds the wording for one and two people.
+- Guesses removed: the opening "I see <name>" greeting accepted a weak match (0.40, no gap to the second-best person), so it may also be where the wrong name was heard; a second face was called by a name still being introduced; "Who is this?" and "Do you recognize me?" went to the brain, which cannot see.
+- 909 unit tests pass. **Not in Test 19.** No APK built; next number 1020, only when Patrick asks.
+- Left as is: "What's my name?" and "Who am I?" always answer with the main user's saved name, whoever asks; a dog he sees is called by the saved dog's name.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

@@ -3388,15 +3388,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                     greetedThisSession = true
                                     faceView.pleasedBeat()
-                                    val embedding = lastFaceEmbedding
-
-                                    val greetName = if (embedding != null) {
-                                        peopleDb.findBestMatchName(embedding)
-                                            ?: run {
-                                                val h = peopleDb.findBestMatch(embedding)
-                                                if (h != null) peopleDb.getName(h) else null
-                                            }
-                                    } else null
+                                    // Only a name he is sure of; otherwise a plain hello.
+                                    val greetName = whoIsHere.nameToSay(now)
 
                                     val myName = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"
                                     val greeting = when {
@@ -5699,7 +5692,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             confirmedFaceName = whoIsHere.nameToSay(System.currentTimeMillis()),
             knownFaceName = lastKnownFaceName,
             knownFaceNameScore = lastKnownFaceScore,
-            pendingIntroName = introduction.waitingFor(System.currentTimeMillis()),
             secondaryFaceName = lastSecondaryFaceName,
             secondaryFaceNameScore = lastSecondaryFaceScore,
             lastFaceIdentityUpdatedMs = lastFaceIdentityUpdatedMs,

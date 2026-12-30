@@ -43,7 +43,14 @@ object ScoutVisionGate {
             """\b(?:do|can|could) you (?:still |even )?see (?:(?:my|our|the) )?(?!(?:why|how|what|that|where|if|when|the|a|it|colors?)\b)[a-z]+(?: (?:now|right now|here|there|anywhere|today|please|yet))*$"""
     )
 
-    fun asksWhatIsInView(clean: String): Boolean = WHO_OR_WHAT_NOW.containsMatchIn(clean)
+    // These also went to the brain, which knows the family's names and could only guess.
+    private val WHO_IS_THIS = Regex(
+        """\bwho(?:'s|’s|s| is) (?:this|here|in the room|with (?:me|us)|(?:this|that) person)(?: (?:now|right now|today))?$|""" +
+            """\bdo you (?:recogni[sz]e|know) (?:me|who (?:i am|this is|is (?:this|here)))(?: (?:now|yet))?$"""
+    )
+
+    fun asksWhatIsInView(clean: String): Boolean =
+        WHO_OR_WHAT_NOW.containsMatchIn(clean) || WHO_IS_THIS.containsMatchIn(clean)
 
     fun isPossibleVisionQuery(clean: String): Boolean {
         if (TOPIC_PHRASES.any { clean.contains(it) }) return true // already implies "you"
