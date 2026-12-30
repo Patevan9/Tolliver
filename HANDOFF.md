@@ -347,7 +347,8 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick then asked for the welcome and the icon in the same build, to test everything at once. Each is its own commit.
 - Welcome (`ScoutWelcome`): "Hi! I'm <name>." plus his wording, in place of the first face greeting. Said once per install, so people updating hear it once too. It counts only when spoken or stopped by a tap, and a failed voice tries again. Reset Memory does not bring it back. A new name in Settings is said back on returning to his face. Both use the normal speech path, so captions follow the setting.
 - Launcher icon from the 1024 original: adaptive, round, themed one-color. His animated face is unchanged. Differs from the original by at most 2 of 255. Checked in circle, squircle, rounded square and teardrop drawings, not yet on a phone's home screen.
-- Version 1018. 894 unit tests pass.
+- Sent December 30: app code `982df13`, code 1018, SHA-256 `8b3149ea...5e0f`, 116 MB, same key and permissions as Test 17. 894 unit tests pass. No Play file built. Waiting for Patrick's phone test.
+- Emulator: reset and report jobs pass. The update job passed 4 of 6 on the same app code. In the other 2 the emulator program itself exited (`emulator=0`) right after the memory file was damaged and he was reopened, so the restore was not checked there; no app crash was logged. Same thing happened once with Test 16. Cause unknown. The update job now runs 5 times side by side for this reason.
 
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
