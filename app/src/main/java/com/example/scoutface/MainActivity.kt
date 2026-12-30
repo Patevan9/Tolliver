@@ -961,6 +961,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     @Volatile
     private var presenceReplyWindowUntilMs = 0L
 
+    // Answering a bare "Tolliver" -- see ScoutNameCall. 0 when no answer is owed.
+    private var nameCalledAtMs = 0L
+    private var nameAnsweredAtMs = 0L
+    private var nameAnswerHeld = false // a question seemed to begin; its result or error decides
+    private var ownNameAnswer = ""
+    private val nameAnswerRunnable = Runnable { answerNameCallIfQuiet() }
+
     // =======================
     // PRESENCE LAYER -- PROACTIVE RETURN GREETING (Layer 1)
     //
@@ -3719,6 +3726,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     scheduleListenRestart()
                 }
 
+                // What sounded like the start of a question was only noise.
+                if (nameAnswerHeld) {
+                    nameAnswerHeld = false
+                    handler.postDelayed(
+                        nameAnswerRunnable, ScoutNameCall.answerDelayMs(System.currentTimeMillis(), lastVoiceHeardMs)
+                    )
+                }
+
             }
 
             override fun onResults(results: Bundle?) {
@@ -3779,6 +3794,24 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val scoutName = truthDb.getFactValue("scout", "name") ?: "Tolliver"
                 val nameLower = scoutName.lowercase()
 
+                // His own "Yes?" coming back through the microphone. The echo check further
+                // down skips single words, and "yes" alone would count as an answer.
+                val hisNameAnswer = ownNameAnswer
+                ownNameAnswer = ""
+                if (hisNameAnswer == lastScoutUtteranceNormalized &&
+                    ScoutNameCall.isOwnAnswer(normalized, hisNameAnswer)) {
+                    diagLog.logSelfEchoDiscarded(
+                        charCount = normalized.length,
+                        gapAfterResponseMs = System.currentTimeMillis() - lastScoutResponseMs
+                    )
+                    scheduleListenRestart()
+                    return
+                }
+
+                // Something was said after his name, so he owes no answer to the name itself.
+                // Another bare call starts the wait again below.
+                cancelNameAnswer()
+
                 // Courtesy layer (Phase 1) -- checked before both the one-word filter
                 // and the wake-name gate below, on purpose: these are a small, fixed,
                 // deterministic set of everyday courtesy phrases ("hi", "thank you",
@@ -3830,8 +3863,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
 
                 // "Tolliver..." and then a pause: the phone hands over only his name, and the
-                // question follows on its own. Wait for it quietly instead of ignoring both;
-                // speaking here would talk over the question.
+                // question follows on its own. Listen for it, and answer the name only if
+                // nothing follows.
                 val heard = listOf(normalized) +
                     lastRecognitionAlternates.drop(1).map { TextNormalizer.normalizeUtterance(it) }
                 if (ScoutNameCall.isOnlyName(heard, scoutName)) {
@@ -3843,6 +3876,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
                     faceView.noticePresence()
                     scheduleListenRestart(immediate = true)
+                    if (calledAtMs - nameAnsweredAtMs >= ScoutNameCall.ANSWER_GAP_MS) {
+                        nameCalledAtMs = calledAtMs
+                        handler.postDelayed(
+                            nameAnswerRunnable, ScoutNameCall.answerDelayMs(calledAtMs, lastVoiceHeardMs)
+                        )
+                    }
                     return
                 }
 
@@ -4101,6 +4140,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // poll exactly as before. Never lowers any threshold; only decides how
     // precisely the wait targets thresholds that are still computed exactly
     // as they always were.
+    private fun cancelNameAnswer() {
+        nameCalledAtMs = 0L
+        nameAnswerHeld = false
+        handler.removeCallbacks(nameAnswerRunnable)
+    }
+
+    /** Says "Yes?" to a bare call of his name, unless a question has begun or he is busy. */
+    private fun answerNameCallIfQuiet() {
+        val now = System.currentTimeMillis()
+        val sinceCallMs = now - nameCalledAtMs
+        if (nameCalledAtMs == 0L || sinceCallMs > ScoutNameCall.WAIT_FOR_REST_MS || !isForeground ||
+            currentMode != Mode.PRESENCE || isSpeaking || isThinking || busyBrainState.isPending) {
+            cancelNameAnswer()
+            return
+        }
+        // Also counts when the talking has stopped but the phone has not handed over the words yet.
+        val hearingSomething = isCapturingSpeech || (!isListening && !pendingListenStart)
+        when (ScoutNameCall.next(hearingSomething, now - lastVoiceHeardMs, sinceCallMs)) {
+            ScoutNameCall.Next.LISTEN -> nameAnswerHeld = true
+            ScoutNameCall.Next.LOOK_AGAIN -> handler.postDelayed(nameAnswerRunnable, ScoutNameCall.LOOK_AGAIN_MS)
+            ScoutNameCall.Next.ANSWER -> {
+                cancelNameAnswer()
+                nameAnsweredAtMs = now
+                val answer = ScoutNameCall.ANSWERS.random()
+                // Status only: not part of the chat history, and "repeat that" skips it.
+                respond(answer, isStatusOnly = true)
+                lastWordsWereAboutPendingQuestion = false
+                ownNameAnswer = TextNormalizer.normalizeUtterance(answer)
+            }
+        }
+    }
+
     private fun scheduleListenRestart(immediate: Boolean = false, delayMsOverrideMs: Long? = null) {
 
         if (!wantListening) return
