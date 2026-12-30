@@ -303,3 +303,8 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Not usable for a sold app: the 3 MB GigaSpeech listener, its recordings are for non-commercial research only.
 - Open question: a question said in one breath with the name. The phone's recognizer would have to be given the saved sound (`EXTRA_AUDIO_SOURCE`, Android 13+, unproven on the Fold 7); otherwise he says "Yes?" and the question is asked again.
 - Waiting for Patrick's decision. No code changed. 1013 is still the fallback.
+
+## Approved next, in this order (December 30, 2026)
+1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
+2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
+3. New launcher icon, a separate change, made from `design/icon/tolliver_icon_1024.png`: adaptive, round and themed monochrome. Keep the face, colors and proportions. Check different launcher shapes. His animated face in the app stays as it is.
