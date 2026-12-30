@@ -134,6 +134,7 @@ import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
 import com.example.scoutface.brain.ScoutTimeQuestion
+import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
 import com.example.scoutface.brain.ScoutBeepMuteGuard
@@ -943,6 +944,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private var greetedThisSession = false
 
+    // The first-time welcome is on its way out or being spoken. It counts as given only once
+    // it has been heard, so a voice failure means he tries again next time.
+    @Volatile private var welcomeInProgress = false
+
     // Separate, gap-tolerant presence measurement for the idle-silence
     // acknowledgment only -- does not feed the arrival greeting above, which
     // keeps its existing strict faceAppearanceMs behavior unchanged. A brief
@@ -1429,6 +1434,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Re-arm the watchdog that onPause() stopped.
         setupRecognizerWatchdog()
 
+        if (scoutPrefs.getBoolean(ScoutWelcome.PREF_RENAMED, false) && systemsStarted && LlamaEngine.isReady) {
+            handler.postDelayed(sayNewNameRunnable, 700L)
+        }
+
+    }
+
+    // Back from Settings with a new name. Kept for the next return if he is already gone again.
+    private val sayNewNameRunnable = Runnable {
+        if (!isForeground || !scoutPrefs.getBoolean(ScoutWelcome.PREF_RENAMED, false)) return@Runnable
+        scoutPrefs.edit().remove(ScoutWelcome.PREF_RENAMED).apply()
+        respond(ScoutWelcome.renamed(truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"))
     }
 
     private fun shutdownSystems() {
@@ -3353,9 +3369,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                 maybeMakeCompanionMoment()
 
+                                val welcomeDue = !scoutPrefs.getBoolean(ScoutWelcome.PREF_WELCOMED, false)
+
+                                // The welcome is longer than the plain greeting, so it never cuts
+                                // off an answer he is still working on.
                                 if (!greetedThisSession &&
                                         now - faceAppearanceMs >= GREET_STABILIZE_MS &&
-                                        !isSpeaking && !isListening) {
+                                        !isSpeaking && !isListening &&
+                                        !(welcomeDue && (isThinking || busyBrainState.isPending))) {
 
                                     greetedThisSession = true
                                     faceView.pleasedBeat()
@@ -3370,7 +3391,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                     } else null
 
                                     val myName = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"
-                                    val greeting = if (greetName != null) "I see $greetName." else "Hello. I am $myName."
+                                    val greeting = when {
+                                        welcomeDue -> ScoutWelcome.firstWelcome(myName)
+                                        greetName != null -> "I see $greetName."
+                                        else -> "Hello. I am $myName."
+                                    }
+                                    welcomeInProgress = welcomeDue
 
                                     // Tagged so onDone()/onError() can recognize this exact
                                     // utterance's completion and stamp
@@ -5044,6 +5070,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startupGreetingFinishedAtMs == 0L &&
             ScoutSpeechCompletionPolicy.countsAsStartupGreetingFinished(kind)) {
             startupGreetingFinishedAtMs = now
+        }
+
+        if (dispatchSource == DiagLog.TtsDispatchSource.STARTUP_GREETING && welcomeInProgress) {
+            welcomeInProgress = false
+            if (kind != ScoutSpeechCompletionPolicy.Kind.ENGINE_ERROR) {
+                scoutPrefs.edit().putBoolean(ScoutWelcome.PREF_WELCOMED, true).apply()
+            }
         }
 
         if (!wasActiveDispatch) {

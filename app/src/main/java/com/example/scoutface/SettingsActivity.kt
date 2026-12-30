@@ -26,6 +26,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutReplyReport
 import kotlin.math.abs
 
@@ -742,6 +743,7 @@ class SettingsActivity : AppCompatActivity() {
             val n = edit.text.toString().trim()
             if (n.isNotEmpty()) {
                 scoutPrefs.edit().putString("robot_name", n).apply()
+                if (n != cur) scoutPrefs.edit().putBoolean(ScoutWelcome.PREF_RENAMED, true).apply()
                 // Also update TruthDb so the wake word and identity responses use the new name
                 try {
                     val db = TruthDb(this)
