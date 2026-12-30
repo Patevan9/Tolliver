@@ -260,3 +260,4 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Safety check tried on 664 ordinary test sentences and 2,377 of his own and test lines: none blocked or changed.
 - The December 29 privacy page and December 28 terms page are live.
 - reset-14 and report-14: emulator died on the first try, all checks PASS on the re-run. Reset also passed on Android 13, 15 and 16. The full offline brain in 1013 still needs a real phone.
+- December 30, 2026: Patrick chose the official app icon. Saved in `design/icon/` with the plan for the next launcher icon update. Bundle 1013 is unchanged.
