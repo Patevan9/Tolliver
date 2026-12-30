@@ -36,6 +36,15 @@ object ScoutVisionGate {
 
     private val SELF_WORDS = listOf("you", "your")
 
+    // "Do you see my son" names family, so it used to go to the brain, which cannot see and said
+    // yes anyway. Asked before anything else is considered.
+    private val WHO_OR_WHAT_NOW = Regex(
+        """\b(?:who|what) (?:(?:do|can|did|could) you see|are you (?:seeing|looking at))\b|""" +
+            """\b(?:do|can|could) you (?:still |even )?see (?:(?:my|our|the) )?(?!(?:why|how|what|that|where|if|when|the|a|it|colors?)\b)[a-z]+(?: (?:now|right now|here|there|anywhere|today|please|yet))*$"""
+    )
+
+    fun asksWhatIsInView(clean: String): Boolean = WHO_OR_WHAT_NOW.containsMatchIn(clean)
+
     fun isPossibleVisionQuery(clean: String): Boolean {
         if (TOPIC_PHRASES.any { clean.contains(it) }) return true // already implies "you"
 

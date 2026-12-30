@@ -350,6 +350,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Sent December 30: app code `982df13`, code 1018, SHA-256 `8b3149ea...5e0f`, 116 MB, same key and permissions as Test 17. 894 unit tests pass. No Play file built. Waiting for Patrick's phone test.
 - Emulator: reset and report jobs pass. The update job passed 4 of 6 on the same app code. In the other 2 the emulator program itself exited (`emulator=0`) right after the memory file was damaged and he was reopened, so the restore was not checked there; no app crash was logged. Same thing happened once with Test 16. Cause unknown. The update job now runs 5 times side by side for this reason.
 
+## Test 18 feedback: he called the user's son his own (December 30, 2026)
+- Said "I see my son <name>", and when corrected, "<name> is my son. He's very dear to me."
+- Cause, reproduced here with his real offline brain and stand-in names: he claimed the family in 6 of 30 replies, and in nearly every "is he your son". Three clearer wordings of the facts still gave 1, 4 and 6 of 30, and the best of them talked strangely, so the facts wording is unchanged. "Do you see my son" also went to the brain, which cannot see and said yes anyway.
+- Fix (`ScoutFamilyTalk`, `ScoutVisionGate.asksWhatIsInView`): "he is my son" after he talked about him, "is X your son", "do you have a dog" and "your family" are answered by rule. Any "my son/wife/dog/family" from either brain is spoken as "your", except in stories, messages and quotes. Who and "do you see" questions go to the camera.
+- Not reproduced exactly: which words led to "I see my son". 900 unit tests pass. Not in an APK yet; next number 1019.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

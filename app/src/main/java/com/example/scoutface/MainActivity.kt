@@ -133,6 +133,7 @@ import com.example.scoutface.brain.ScoutGreetingIdentity
 import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
+import com.example.scoutface.brain.ScoutFamilyTalk
 import com.example.scoutface.brain.ScoutTimeQuestion
 import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutNameCall
@@ -5731,6 +5732,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun handleUnknownIntent(qNorm: String) {
 
+        val asked = qNorm.lowercase().trim()
+        if (ScoutVisionGate.asksWhatIsInView(asked)) {
+            supersedeAnyPendingGeneration()
+            handleVisionIntent()
+            return
+        }
+        ScoutFamilyTalk.answer(
+            asked, lastScoutUtteranceNormalized,
+            relationOf = { findRelationForName(it) },
+            nameOf = { relation ->
+                when (relation) {
+                    "son" -> FactKey.SON_NAME
+                    "wife" -> FactKey.WIFE_NAME
+                    "dog" -> FactKey.DOG_NAME
+                    else -> null
+                }?.let { truthDb.getFactValue(ENTITY_USER_PRIMARY, it) }?.takeIf { it.isNotBlank() }
+            }
+        )?.let {
+            supersedeAnyPendingGeneration()
+            respond(it)
+            return
+        }
+
         // Structural guarantee, not a phrasing list: anything that might concern
         // the owner, family, pets, preferences, or learned facts is checked here,
         // before Gemini is ever considered. If it matches, this returns and
@@ -5824,7 +5848,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // passed away"). applyScoutCapabilityIntegrityGuards() catches
             // all five -- see its doc comment in ScoutFactExtractor.
             deliverResult = { answer ->
-                deliverAiResult(ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, answer), geminiGenerationId)
+                deliverAiResult(ScoutFamilyTalk.yoursNotMine(qNorm, ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, answer)), geminiGenerationId)
             },
             shouldDiscardResult = { busyBrainState.isDiscarded(geminiGenerationId) },
             onDiscarded = {
@@ -6147,7 +6171,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // sees what was said before it.
             val convo = convoDb.getLastTurns(limit = 5).let { turns ->
                 if (turns.lastOrNull()?.first == "user") turns.dropLast(1) else turns
-            }
+            }.map { (role, text) -> role to if (role == "user") text else ScoutFamilyTalk.yoursNotMine("", text) }
 
             val scoutName = truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver"
 
@@ -6332,7 +6356,7 @@ Respond only with $scoutName's next reply.
                     // Gemini deliverResult above, applied after the existing
                     // identity-leak cleanup rather than instead of it.
                     deliverAiResult(
-                        ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, ScoutSafety.checkReply(cleanOfflineReply(reply.trim()))),
+                        ScoutFamilyTalk.yoursNotMine(qNorm, ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, ScoutSafety.checkReply(cleanOfflineReply(reply.trim())))),
                         myBusyBrainGenerationId
                     )
                 } else {
