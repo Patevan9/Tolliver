@@ -295,3 +295,11 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - "Welcome back" after 90 s away (was 3 minutes).
 - Not proven: whether the phone uses the hint, or whether its early guesses contain his name. The next report will show it.
 - Not built: Play 1015. 1014 is on hold and outdated; 1013 is the fallback. If this fails on the phone, the next idea is a small on-device listener for his name (bigger job, ask first).
+
+## Test 15 feedback and a measured option (December 30, 2026)
+- Bare name: 2 misses, then caught on the 3rd try as `NAME source=no_match`, so the Test 15 rescue worked once. After "Yes" the question was heard and answered. The two misses were turns ending in error 7 with no usable guess of the name. Not logged: what the guesses looked like.
+- Measured here (computer voices, not the phone, not Patrick): a built-in listener, sherpa-onnx keyword spotting with `sherpa-onnx-streaming-zipformer-en-2023-06-26` (Apache-2.0, trained on LibriSpeech; confirm its CC BY 4.0 credit line before shipping). Spellings TOLLIVER, TULLIVER, POLLIVER, POLIVER, TOLIVER, PULLIVER, threshold 0.25. New voices, light noise: 112 of 120 calls caught, 2 false alarms in 230 other sentences ("Paul over there...", "Gulliver..."). Heard about 0.5 s after the word. With heavy hiss only about half (59 of 120, at threshold 0.12).
+- Cost: about 73 MB of model files plus the library, and more battery use (not measured on a phone). Any other name needs its own sound-alikes worked out.
+- Not usable for a sold app: the 3 MB GigaSpeech listener, its recordings are for non-commercial research only.
+- Open question: a question said in one breath with the name. The phone's recognizer would have to be given the saved sound (`EXTRA_AUDIO_SOURCE`, Android 13+, unproven on the Fold 7); otherwise he says "Yes?" and the question is asked again.
+- Waiting for Patrick's decision. No code changed. 1013 is still the fallback.
