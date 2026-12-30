@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-color face for themed icons. Same shapes and places as design/icon/tolliver_icon_1024.png. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1536" android:viewportHeight="1536">
+    <group android:translateX="256" android:translateY="256">
+        <path android:fillColor="#FF000000" android:fillType="evenOdd"
+            android:pathData="M128,508a170,141 0,1 0,340 0a170,141 0,1 0,-340 0z M203,501a100,103 0,1 0,200 0a100,103 0,1 0,-200 0z M246,466a28,28 0,1 0,56 0a28,28 0,1 0,-56 0z"/>
+        <path android:fillColor="#FF000000" android:fillType="evenOdd"
+            android:pathData="M554,508a170,141 0,1 0,340 0a170,141 0,1 0,-340 0z M619,501a100,103 0,1 0,200 0a100,103 0,1 0,-200 0z M661,466a28,28 0,1 0,56 0a28,28 0,1 0,-56 0z"/>
+        <path android:strokeColor="#FF000000" android:strokeWidth="18" android:strokeLineCap="round"
+            android:pathData="M155,295Q290,256 427,267"/>
+        <path android:strokeColor="#FF000000" android:strokeWidth="18" android:strokeLineCap="round"
+            android:pathData="M597,267Q735,254 869,292"/>
+        <path android:strokeColor="#FF000000" android:strokeWidth="18" android:strokeLineCap="round"
+            android:pathData="M427,701Q511,773 595,701"/>
+    </group>
+</vector>
