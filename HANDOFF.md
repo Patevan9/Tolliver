@@ -363,6 +363,7 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Fix (`ScoutIntroduction`): a plain statement saves no face. "This is my wife ..." waits 2 minutes, needs two clear looks that agree, and refuses a face that resembles anyone he knows (0.30; different people reach that 0.06% of the time in 812 photos).
 - **Faces already saved wrongly are not repaired by the update.** Patrick must say "Tolliver, forget <name>", then introduce that person when present. Only the face is erased, not the facts.
 - Objects (`ScoutSceneTrust`): measured with the app's own object model on 2,476 public photos. With a person in view, at the old setting 86 of 97 dogs and 43 of 109 chairs were wrong. Now animals need 0.9 (0 of 8 wrong) and things 0.8 (5 of 24 chairs wrong). He will miss more real things. Only what he says changed.
+- Test 19 sent December 30: app code `b0aadcc`, code 1019, SHA-256 `52acc148...31eb`, 116 MB, same key and permissions as Test 18. Emulator: 9 of 10 jobs pass; in 1 of the 5 repeated update jobs the emulator program exited before the restore was checked, as before. No Play file built. Waiting for Patrick's phone test.
 - In Test 19, together with the family fix. The first 1019 file (without this) was never sent. 906 unit tests pass.
 
 ## Approved next, in this order (December 30, 2026)
