@@ -1551,3 +1551,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Test 18, December 30, 2026:** Test 17 worked well on the phone. Added: thinking hand at 4 seconds, the time always from the clock, a one-time welcome, saying a new name back, and the official launcher icon.
 
 **Test 18 confirmed, Test 19, December 30, 2026:** Patrick called Test 18 perfect apart from him calling the user's son his own. Test 19 adds only that fix.
+
+**Also in Test 19:** a name is only given to a face that was pointed out and seen clearly twice, and he only names objects he is quite sure of.

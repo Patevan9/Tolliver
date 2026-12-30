@@ -355,7 +355,15 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Cause, reproduced here with his real offline brain and stand-in names: he claimed the family in 6 of 30 replies, and in nearly every "is he your son". Three clearer wordings of the facts still gave 1, 4 and 6 of 30, and the best of them talked strangely, so the facts wording is unchanged. "Do you see my son" also went to the brain, which cannot see and said yes anyway.
 - Fix (`ScoutFamilyTalk`, `ScoutVisionGate.asksWhatIsInView`): "he is my son" after he talked about him, "is X your son", "do you have a dog" and "your family" are answered by rule. Any "my son/wife/dog/family" from either brain is spoken as "your", except in stories, messages and quotes. Who and "do you see" questions go to the camera.
 - Patrick, December 30: everything else in Test 18 is "perfect", and his son really was in view, so the face was right and only "my" was wrong.
-- Not reproduced exactly: which words led to "I see my son". 900 unit tests pass. Not in an APK yet; next number 1019.
+- Not reproduced exactly: which words led to "I see my son". In Test 19.
+
+## Slow to recognize, wrong name, things that are not there (December 30, 2026)
+- Patrick on Test 18: mostly "I see one person", a chair and a dog that were not there, and once called Patrick by the wife's name though he may never have seen her.
+- Wrong name, from the code (likely, not proven on the phone): after "my wife's name is ..." the next face he could not place, at any later time, was saved under that name. One dim look at the user was enough. From then on two names matched the same face, so he said neither, which also explains "one person".
+- Fix (`ScoutIntroduction`): a plain statement saves no face. "This is my wife ..." waits 2 minutes, needs two clear looks that agree, and refuses a face that resembles anyone he knows (0.30; different people reach that 0.06% of the time in 812 photos).
+- **Faces already saved wrongly are not repaired by the update.** Patrick must say "Tolliver, forget <name>", then introduce that person when present. Only the face is erased, not the facts.
+- Objects (`ScoutSceneTrust`): measured with the app's own object model on 2,476 public photos. With a person in view, at the old setting 86 of 97 dogs and 43 of 109 chairs were wrong. Now animals need 0.9 (0 of 8 wrong) and things 0.8 (5 of 24 chairs wrong). He will miss more real things. Only what he says changed.
+- In Test 19, together with the family fix. The first 1019 file (without this) was never sent. 906 unit tests pass.
 
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.

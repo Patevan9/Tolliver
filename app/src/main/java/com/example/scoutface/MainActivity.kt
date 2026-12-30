@@ -134,6 +134,7 @@ import com.example.scoutface.brain.ScoutFaceMatch
 import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
 import com.example.scoutface.brain.ScoutFamilyTalk
+import com.example.scoutface.brain.ScoutIntroduction
 import com.example.scoutface.brain.ScoutTimeQuestion
 import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutNameCall
@@ -850,9 +851,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val embedRunning = AtomicBoolean(false)
 
-    @Volatile
-
-    private var pendingFaceIntroName: String? = null
+    private val introduction = ScoutIntroduction()
 
     // Calendar Follow-up -- single, mutually-exclusive, RAM-only pending state
     // (see PendingCalendarFollowup's own doc comment). Resolved or dropped on
@@ -3179,16 +3178,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                             peopleDb.addNamedEmbedding(resolvedName, embedding)
                                                         }
                                                         if (nameMatchHash != null && primaryQualityOk) peopleDb.storeEmbedding(nameMatchHash, embedding)
-                                                        pendingFaceIntroName = null
+                                                        // Still waiting: somebody he knows is in front of him, so the
+                                                        // person being introduced is not this one.
+                                                        if (resolvedName.equals(introduction.waitingFor(System.currentTimeMillis()), ignoreCase = true)) introduction.done()
                                                     } else {
                                                         // Unknown face — check for a pending introduction.
-                                                        val pendingName = pendingFaceIntroName
+                                                        val pendingName = introduction.waitingFor(System.currentTimeMillis())?.let { waiting ->
+                                                            introduction.onStranger(
+                                                                embedding, peopleDb.closestOtherThan(waiting, embedding),
+                                                                primaryQualityOk, System.currentTimeMillis()
+                                                            )
+                                                        }
                                                         if (pendingName != null && capturedHash != null) {
                                                             // Someone was introduced while another person was the
-                                                            // primary face. This unknown face is probably them --
-                                                            // pending-introduction resolution is deliberately NOT
-                                                            // quality-gated in v1 (a rare, user-initiated moment, not
-                                                            // a continuously-repeating automatic write).
+                                                            // primary face, and ScoutIntroduction is satisfied
+                                                            // that this is a new person.
                                                             peopleDb.touchSeen(capturedHash)
                                                             peopleDb.setName(capturedHash, pendingName)
                                                             peopleDb.storeEmbedding(capturedHash, embedding)
@@ -3200,7 +3204,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                             lastKnownFaceScore = 1.0f
                                                             whoIsHere.onLook(pendingName, 1.0f, System.currentTimeMillis())
                                                             lastFaceIdentityUpdatedMs = System.currentTimeMillis()
-                                                            pendingFaceIntroName = null
                                                         }
                                                         // Anyone else is a stranger: no face data is
                                                         // saved until somebody introduces them.
@@ -3269,15 +3272,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                                 MIN_FACE_HEIGHT_FRACTION_FOR_STORAGE,
                                                                 MAX_ABS_YAW_DEGREES_FOR_STORAGE
                                                             )
-                                                            if (secName == null && pendingFaceIntroName != null) {
-                                                                // Introduction was given while primary face was someone else —
-                                                                // this unknown secondary face is who was being introduced.
-                                                                // Deliberately NOT quality-gated in v1, same as the primary
-                                                                // pending-introduction path above.
-                                                                secName = pendingFaceIntroName
+                                                            // Introduction was given while primary face was someone else —
+                                                            // this unknown secondary face may be who was being introduced.
+                                                            val introduced = if (secName != null) null else
+                                                                introduction.waitingFor(System.currentTimeMillis())?.let { waiting ->
+                                                                    introduction.onStranger(
+                                                                        emb2, peopleDb.closestOtherThan(waiting, emb2),
+                                                                        secondaryQualityOk, System.currentTimeMillis()
+                                                                    )
+                                                                }
+                                                            if (introduced != null) {
+                                                                secName = introduced
                                                                 secNameScore = 1.0f
-                                                                peopleDb.addNamedEmbedding(secName!!, emb2)
-                                                                pendingFaceIntroName = null
+                                                                peopleDb.addNamedEmbedding(introduced, emb2)
                                                             } else if (secName != null && (secMatch?.second ?: 0f) >= CONFIDENT_EMBED_THRESHOLD && secondaryQualityOk) {
                                                                 peopleDb.addNamedEmbedding(secName, emb2)
                                                             }
@@ -5692,7 +5699,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             confirmedFaceName = whoIsHere.nameToSay(System.currentTimeMillis()),
             knownFaceName = lastKnownFaceName,
             knownFaceNameScore = lastKnownFaceScore,
-            pendingIntroName = pendingFaceIntroName,
+            pendingIntroName = introduction.waitingFor(System.currentTimeMillis()),
             secondaryFaceName = lastSecondaryFaceName,
             secondaryFaceNameScore = lastSecondaryFaceScore,
             lastFaceIdentityUpdatedMs = lastFaceIdentityUpdatedMs,
@@ -7758,6 +7765,13 @@ Respond only with $scoutName's next reply.
             }
 
             if (factKey == FactKey.SON_NAME || factKey == FactKey.WIFE_NAME) {
+                if (!ScoutIntroduction.pointsAtSomebody(qNorm)) {
+                    val relation = if (factKey == FactKey.SON_NAME) "son" else "wife"
+                    faceView.pleasedBeat()
+                    respond("I'll remember $value is your $relation. When $value is here with me, say, this is my $relation, $value. Then I'll learn to recognize them." +
+                        if (nickname != null) " And I'll remember you call $value $nickname." else "")
+                    return true
+                }
                 val faceRegistered = registerFamilyMemberFace(value)
                 if (!faceRegistered) {
                     respond("I’ll remember $value. When $value faces me alone, I’ll learn to recognize them.")
@@ -7841,29 +7855,35 @@ Respond only with $scoutName's next reply.
     // Returns true if the face was registered immediately, false if pending (another person
     // was the primary face — Elijah needs to face Scout alone to complete registration).
     private fun registerFamilyMemberFace(name: String): Boolean {
-        val faceHash = lastFaceHashes.firstOrNull() ?: return false
+        val faceHash = lastFaceHashes.firstOrNull()
         val embedding = lastFaceEmbedding
-        val existingMatch = if (embedding != null) peopleDb.findBestMatch(embedding) else null
+        // Nobody in view, no clear look yet, or it could be somebody he already knows.
+        if (faceHash == null || embedding == null ||
+            peopleDb.closestOtherThan(name, embedding) >= ScoutIntroduction.RESEMBLES) {
+            introduction.expect(name, System.currentTimeMillis())
+            return false
+        }
+        val existingMatch = peopleDb.findBestMatch(embedding)
         val existingName = if (existingMatch != null) peopleDb.getName(existingMatch) else null
         if (!existingName.isNullOrBlank() && !existingName.equals(name, ignoreCase = true)) {
             // Largest face is a different known person — set pending.
             // Next time an unknown face is the primary face, it gets this name.
-            pendingFaceIntroName = name
+            introduction.expect(name, System.currentTimeMillis())
             return false
         }
         // Face hash already carries a different name (e.g. primary user recognized
         // by position but below embedding threshold). Don't overwrite their name.
         val hashName = peopleDb.getName(faceHash)
         if (!hashName.isNullOrBlank() && !hashName.equals(name, ignoreCase = true)) {
-            pendingFaceIntroName = name
+            introduction.expect(name, System.currentTimeMillis())
             return false
         }
         val targetHash = existingMatch ?: faceHash
         peopleDb.touchSeen(targetHash)
         peopleDb.setName(targetHash, name)
-        if (embedding != null) peopleDb.storeEmbedding(targetHash, embedding)
-        if (embedding != null) peopleDb.addNamedEmbedding(name, embedding)
-        pendingFaceIntroName = null
+        peopleDb.storeEmbedding(targetHash, embedding)
+        peopleDb.addNamedEmbedding(name, embedding)
+        introduction.done()
         return true
     }
 

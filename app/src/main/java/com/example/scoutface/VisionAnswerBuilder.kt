@@ -2,6 +2,7 @@ package com.example.scoutface
 
 import com.example.scoutface.brain.FactKey
 import com.example.scoutface.brain.ScoutGreetingIdentity
+import com.example.scoutface.brain.ScoutSceneTrust
 import java.util.Locale
 
 private val OBJECT_WHITELIST = setOf(
@@ -220,7 +221,7 @@ class VisionAnswerBuilder(
 
         if (!faceFresh && !labelFresh) return voice.say("VISION_STALE")
 
-        val labels = if (labelFresh) lastSceneLabels else emptyList()
+        val labels = if (labelFresh) lastSceneLabels.filter { ScoutSceneTrust.sureEnough(it.first, it.second) } else emptyList()
         val faceCount = if (faceFresh) lastFaceCount else 0
         val faceHashes = if (faceFresh) lastFaceHashes else emptyList()
 

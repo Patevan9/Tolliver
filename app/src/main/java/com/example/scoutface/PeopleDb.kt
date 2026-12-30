@@ -185,6 +185,13 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
         return best
     }
 
+    /** How much this face resembles the most similar person he knows, other than [name]. */
+    fun closestOtherThan(name: String, embedding: FloatArray): Float = try {
+        scoreByPerson(embedding).filterKeys { !it.equals(name, ignoreCase = true) }.values.maxOrNull() ?: 0f
+    } catch (_: Exception) {
+        1f
+    }
+
     // Returns the matched name, or null when no candidate passes the threshold OR when the
     // top two candidates are too close to call (margin < minMargin). The margin check prevents
     // Scout from guessing when two people score similarly — it says nothing rather than picking wrong.
