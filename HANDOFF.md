@@ -372,6 +372,7 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - **Test 20 sent December 30:** app code `1066a3e`, code 1020, SHA-256 `047e2fdc...d9f0`, same key and permissions as Test 19, 912 unit tests pass. Next number 1021, only when Patrick asks. No Play file built.
 - Emulator on `1066a3e`: all 10 reset, report and update jobs pass. mend-13 mended the damaged brain, then the emulator died; brain-13 and brain-14 were still running when it was sent and have ended the same way on every version checked since Test 17. So the offline brain is only proven by use on a real phone. Always tell Patrick about these three jobs too.
 - Patrick on Test 19: "He seems better", but tired of "I see <name> and a glasses". `ScoutManners` keeps clothes, glasses, jewelry, makeup and mobility aids out of everything he says he sees, and drops "a" before words like "food". In Test 20.
+- After Test 20: the small "Gemini (online)" / "Local AI (offline)" pop-up is back at Patrick's request, in test builds only (`!BuildConfig.PLAY_BUILD`). The Play build must never show it. For Test 21, when Patrick asks.
 - Left as is: "What's my name?" and "Who am I?" always answer with the main user's saved name, whoever asks; a dog he sees is called by the saved dog's name.
 
 ## Approved next, in this order (December 30, 2026)

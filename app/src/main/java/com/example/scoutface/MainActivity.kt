@@ -375,6 +375,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // already being said.
     private var pendingAiAnswer: String? = null
 
+    // Which brain wrote the answer above, kept with it while it waits.
+    private var pendingAiAnswerBrain: String? = null
+
     // True while the last thing said was only about the question still being worked on
     // ("Let me think about that."), so its answer follows on without "about your earlier
     // question". Volatile: speech callbacks can arrive off the main thread.
@@ -5438,7 +5441,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         out: String,
         isPresenceInitiated: Boolean = false,
         isStatusOnly: Boolean = false,
-        ttsSource: DiagLog.TtsDispatchSource = DiagLog.TtsDispatchSource.NORMAL
+        ttsSource: DiagLog.TtsDispatchSource = DiagLog.TtsDispatchSource.NORMAL,
+        brain: String? = null
     ) {
 
         lastScoutResponseMs = System.currentTimeMillis()
@@ -5482,6 +5486,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!isStatusOnly && out.trim().split(" ").size >= 5) {
             lastMeaningfulResponse = out
             lastMeaningfulResponseMs = System.currentTimeMillis()
+        }
+
+        // Never in the Google Play build: there he is simply the one answering.
+        if (!BuildConfig.PLAY_BUILD && brain != null) {
+            runOnUiThread { android.widget.Toast.makeText(this, brain, android.widget.Toast.LENGTH_SHORT).show() }
         }
 
     }
@@ -5592,7 +5601,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // waited (not when that was only his own "Let me think about that").
     // If Scout is genuinely idle, it's spoken immediately with no
     // prefix.
-    private fun deliverAiResult(answer: String, generationId: Long) {
+    private fun deliverAiResult(answer: String, generationId: Long, brain: String? = null) {
         busyBrainState.complete(generationId)
         refreshThinkingFaceState()
         if (ScoutBusyBrainDelivery.shouldQueue(isSpeaking, isThinking)) {
@@ -5600,9 +5609,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // here, when the answer is actually queued -- not when
             // generation began. See PENDING_AI_ANSWER_MAX_AGE_MS.
             pendingAiAnswer = answer
+            pendingAiAnswerBrain = brain
             pendingAiAnswerQueuedAtMs = System.currentTimeMillis()
         } else {
-            respond(ScoutBusyBrainDelivery.phraseDelivery(answer, wasQueued = false))
+            respond(ScoutBusyBrainDelivery.phraseDelivery(answer, wasQueued = false), brain = brain)
         }
     }
 
@@ -5638,6 +5648,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         queuedAnswer, wasQueued = true,
                         behindOwnThinkingWords = lastWordsWereAboutPendingQuestion
                     ),
+                    brain = pendingAiAnswerBrain,
                     ttsSource = DiagLog.TtsDispatchSource.DRAINED_PENDING_ANSWER
                 )
             }
@@ -5847,7 +5858,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // passed away"). applyScoutCapabilityIntegrityGuards() catches
             // all five -- see its doc comment in ScoutFactExtractor.
             deliverResult = { answer ->
-                deliverAiResult(ScoutFamilyTalk.yoursNotMine(qNorm, ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, answer)), geminiGenerationId)
+                deliverAiResult(ScoutFamilyTalk.yoursNotMine(qNorm, ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, answer)), geminiGenerationId, "Gemini (online)")
             },
             shouldDiscardResult = { busyBrainState.isDiscarded(geminiGenerationId) },
             onDiscarded = {
@@ -6356,7 +6367,8 @@ Respond only with $scoutName's next reply.
                     // identity-leak cleanup rather than instead of it.
                     deliverAiResult(
                         ScoutFamilyTalk.yoursNotMine(qNorm, ScoutFactExtractor.applyScoutCapabilityIntegrityGuards(qNorm, ScoutSafety.checkReply(cleanOfflineReply(reply.trim())))),
-                        myBusyBrainGenerationId
+                        myBusyBrainGenerationId,
+                        "Local AI (offline)"
                     )
                 } else {
                     diagLog.logLlama(DiagLog.LlamaEvent.GENERATION_FAILED)
