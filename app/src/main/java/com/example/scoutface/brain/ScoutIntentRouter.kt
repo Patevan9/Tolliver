@@ -213,6 +213,7 @@ object ScoutIntentRouter {
         }
 
         if (
+            ScoutOnlineQuestion.matches(clean) ||
             clean.contains("are you connected") ||
             clean.contains("are we connected") ||
             clean.contains("online status") ||

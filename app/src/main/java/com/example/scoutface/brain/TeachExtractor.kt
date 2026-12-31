@@ -37,6 +37,10 @@ object TeachExtractor {
         "so", "too", "kinda", "sorta"
     )
 
+    // "I am Leo's dad" and "this is Ann's chair" name somebody else. Without this, the
+    // speaker's own face was offered up as Leo's.
+    private const val NOT_OWNER = """(?!['\u2019])"""
+
     // Guard for the "you see X" pattern below -- see its own comment for why
     // this is scoped to "you see" only, not the other broad NAME patterns.
     private val YOU_SEE_QUESTION_LEAD = Regex(
@@ -99,14 +103,13 @@ object TeachExtractor {
         // at: "this is Patrick", "I'm Patrick", "I am Patrick", "you see
         // Patrick". These are broad, so guard against common non-name
         // words (feelings, locations, filler) via NON_NAME_WORDS.
-        Regex("""\bthis is ([a-z]+)\b""").find(s)?.let {
+        Regex("""\bthis is ([a-z]+)\b$NOT_OWNER""").find(s)?.let {
             val word = it.groupValues[1]
             if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
-        Regex("""\bi am ([a-z]+)\b""").find(s)?.let {
-            val word = it.groupValues[1]
-            if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
-        }
+        // Every "i am", so "i am not leo, i am sam" still teaches Sam.
+        Regex("""\bi am ([a-z]+)\b$NOT_OWNER""").findAll(s).map { it.groupValues[1] }
+            .firstOrNull { !isNotAName(it) }?.let { return FactKey.NAME to cleanName(it) }
         // Real-device finding (Fold 7): "Do/Can you see colors?" is a
         // capability question about Scout's vision, not a statement
         // introducing someone the camera sees -- but it still contains "you
@@ -123,7 +126,7 @@ object TeachExtractor {
         // pattern -- not a whole-utterance first-word check -- so a leading
         // wake-word prefix ("Scout, can you see colors?") can't defeat it.
         if (!YOU_SEE_QUESTION_LEAD.containsMatchIn(s)) {
-            Regex("""\byou see ([a-z]+)\b""").find(s)?.let {
+            Regex("""\byou see ([a-z]+)\b$NOT_OWNER""").find(s)?.let {
                 val word = it.groupValues[1]
                 if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
             }
@@ -138,11 +141,11 @@ object TeachExtractor {
         }
 
         // "that is X" / "that person is X" — broad pointing phrases (checked before son/wife specifics)
-        Regex("""\bthat is ([a-z]+)\b""").find(s)?.let {
+        Regex("""\bthat is ([a-z]+)\b$NOT_OWNER""").find(s)?.let {
             val word = it.groupValues[1]
             if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }
-        Regex("""\bthat person is ([a-z]+)\b""").find(s)?.let {
+        Regex("""\bthat person is ([a-z]+)\b$NOT_OWNER""").find(s)?.let {
             val word = it.groupValues[1]
             if (!isNotAName(word)) return FactKey.NAME to cleanName(word)
         }

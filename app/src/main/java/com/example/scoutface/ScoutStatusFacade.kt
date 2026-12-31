@@ -1,5 +1,6 @@
 package com.example.scoutface
 
+import com.example.scoutface.brain.ScoutOnlineQuestion
 import com.example.scoutface.brain.ScoutStatusText
 
 class ScoutStatusFacade(
@@ -15,6 +16,9 @@ class ScoutStatusFacade(
             internetValidated = hasValidatedInternet()
         )
     }
+
+    fun buildOnlineAnswer(): String =
+        ScoutOnlineQuestion.answer(hasValidatedInternet(), isGeminiEnabled() && hasApiKey())
 
     fun buildConnectivityAnswer(): String {
         return ScoutStatusText.buildConnectivityAnswer(

@@ -376,6 +376,13 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - **Play bundle 1021 sent December 31** from `5599cc4`; details in `Play_Store_Beta.md`. It replaces 1013. Next number 1022. Next: Patrick's Console steps, then 12 testers for 14 days in a row. Fix only real problems during the test.
 - Left as is: "What's my name?" and "Who am I?" always answer with the main user's saved name, whoever asks; a dog he sees is called by the saved dog's name.
 
+## Airplane mode and wrong name again (December 31, 2026, after bundle 1021)
+- **Hold bundle 1021: do not upload.** Both problems below are in it. Next number 1022 (1021 is used).
+- Patrick's phone in airplane mode: the offline brain answers. First real proof of it. But "Are you online?" went to the brain, which said yes. `ScoutOnlineQuestion` now asks the phone; the brain is also told the connection state when the question mentions it.
+- Called Patrick by the son's name. Likely cause (not proven): Patrick's face saved under it before Test 19. Claude had only told Patrick to clear the wife's face. On public photos, one misfiled picture took wrong names from 0% to 9% and "not sure" from 6% to 61%.
+- Also fixed: "I am <son>'s dad" was heard as "I am <son>"; "My name is <son>" renamed the main user; saying your own name did not remove your face from other names (`PeopleDb.removeMisfiled`); "I'm not <name>" did nothing (`ScoutNotMe`); he no longer adds pictures by himself when the face also fits somebody else.
+- 918 unit tests pass. The database part is not covered by them: check it on the phone.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

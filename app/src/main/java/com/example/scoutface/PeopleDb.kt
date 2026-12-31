@@ -185,6 +185,41 @@ class PeopleDb private constructor(context: Context, private val guard: MemoryGu
         return best
     }
 
+    /**
+     * Removes pictures of this face that were saved under other names: only under [wrongName] when
+     * given, otherwise under every name but [rightName]. One such picture is enough to make him
+     * use the wrong name. Real pictures of other people do not resemble it this much.
+     */
+    fun removeMisfiled(face: FloatArray, rightName: String?, wrongName: String? = null) {
+        try {
+            val db = writableDatabase
+            val wrong = { name: String ->
+                if (wrongName != null) name.equals(wrongName, true) else !name.equals(rightName, true)
+            }
+            for ((table, id) in listOf("person_embeddings" to "id", "people" to "id")) {
+                val bad = mutableListOf<Long>()
+                db.rawQuery("SELECT $id, name, embedding FROM $table WHERE embedding IS NOT NULL AND name IS NOT NULL AND name != '';", null).use {
+                    while (it.moveToNext()) {
+                        val saved = bytesToFloatArray(it.getBlob(2))
+                        if (saved.size == face.size && wrong(it.getString(1)) &&
+                            cosineSimilarity(face, saved) >= ScoutFaceMatch.LIKELY) bad.add(it.getLong(0))
+                    }
+                }
+                for (row in bad) {
+                    if (table == "people") db.execSQL("UPDATE people SET name='', embedding=NULL WHERE id=?;", arrayOf<Any>(row))
+                    else db.execSQL("DELETE FROM person_embeddings WHERE id=?;", arrayOf<Any>(row))
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    fun hasFaceFor(name: String): Boolean = try {
+        readableDatabase.rawQuery("SELECT 1 FROM person_embeddings WHERE LOWER(name)=LOWER(?) LIMIT 1;", arrayOf(name)).use { it.moveToFirst() }
+    } catch (_: Exception) {
+        false
+    }
+
     /** How much this face resembles the most similar person he knows, other than [name]. */
     fun closestOtherThan(name: String, embedding: FloatArray): Float = try {
         scoreByPerson(embedding).filterKeys { !it.equals(name, ignoreCase = true) }.values.maxOrNull() ?: 0f

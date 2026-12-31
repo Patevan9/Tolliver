@@ -1559,3 +1559,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Also after Test 19 (next build):** he no longer remarks on what people wear or rely on, such as glasses.
 
 **Closed testing file, December 31, 2026:** Play bundle 1021 built from `5599cc4` and sent to Patrick to upload. 912 unit tests pass.
+
+**Bundle 1021 held, December 31, 2026:** Patrick found that he claimed to be online in airplane mode and used the son's name for Patrick. Both fixed in code for the next build.

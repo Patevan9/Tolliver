@@ -135,6 +135,8 @@ import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
 import com.example.scoutface.brain.ScoutFamilyTalk
 import com.example.scoutface.brain.ScoutIntroduction
+import com.example.scoutface.brain.ScoutNotMe
+import com.example.scoutface.brain.ScoutOnlineQuestion
 import com.example.scoutface.brain.ScoutTimeQuestion
 import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutNameCall
@@ -3177,7 +3179,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                         lastKnownFaceName = resolvedName
                                                         lastKnownFaceScore = resolvedNameScore
                                                         lastFaceIdentityUpdatedMs = System.currentTimeMillis()
-                                                        if ((multiMatch?.second ?: 0f) >= CONFIDENT_EMBED_THRESHOLD && primaryQualityOk) {
+                                                        if ((multiMatch?.second ?: 0f) >= CONFIDENT_EMBED_THRESHOLD && primaryQualityOk &&
+                                                            // Never pile onto a mix-up: only when nobody else fits.
+                                                            peopleDb.closestOtherThan(resolvedName, embedding) < ScoutFaceMatch.SAME_PERSON) {
                                                             peopleDb.addNamedEmbedding(resolvedName, embedding)
                                                         }
                                                         if (nameMatchHash != null && primaryQualityOk) peopleDb.storeEmbedding(nameMatchHash, embedding)
@@ -3288,7 +3292,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                                 secName = introduced
                                                                 secNameScore = 1.0f
                                                                 peopleDb.addNamedEmbedding(introduced, emb2)
-                                                            } else if (secName != null && (secMatch?.second ?: 0f) >= CONFIDENT_EMBED_THRESHOLD && secondaryQualityOk) {
+                                                            } else if (secName != null && (secMatch?.second ?: 0f) >= CONFIDENT_EMBED_THRESHOLD && secondaryQualityOk &&
+                                                                peopleDb.closestOtherThan(secName, emb2) < ScoutFaceMatch.SAME_PERSON) {
                                                                 peopleDb.addNamedEmbedding(secName, emb2)
                                                             }
                                                             lastSecondaryFaceName = secName
@@ -5411,9 +5416,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // BRAIN-FIRST: INTENTS + TEACHING
     // =======================
 
-    private fun handleConnectivityIntent() {
+    private fun handleConnectivityIntent(qNorm: String) {
 
-        val out = statusFacade.buildConnectivityAnswer()
+        // "Online status" still lists the details.
+        val out = if (ScoutOnlineQuestion.matches(qNorm)) statusFacade.buildOnlineAnswer()
+        else statusFacade.buildConnectivityAnswer()
 
         respond(out)
 
@@ -6225,8 +6232,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // Stays on the phone. Without it he makes up a time.
             val clockLine = if (ScoutTimeQuestion.mentionsTime(qNorm))
                 "It is ${SimpleDateFormat("h:mm a 'on' EEEE, MMMM d", Locale.US).format(Date())} right now. " else ""
+            // The same for his connection: in airplane mode he said he was online.
+            val onlineLine = if (ScoutOnlineQuestion.mentions(qNorm))
+                (if (connectivityManager.hasValidatedInternet()) "The phone is connected to the internet. "
+                else "The phone has no internet connection right now. ") else ""
             val system = """
-${factsLine}${clockLine}You are $scoutName.
+${factsLine}${clockLine}${onlineLine}You are $scoutName.
 
 You are a warm, calm, quick-witted friend who lives with the family.
 Think about what the person really means, then answer that question first, clearly and correctly.
@@ -7573,7 +7584,7 @@ Respond only with $scoutName's next reply.
 
             IntentType.TIME_OF_DAY -> handleTimeOfDayIntent(qNorm)
 
-            IntentType.CONNECTIVITY -> handleConnectivityIntent()
+            IntentType.CONNECTIVITY -> handleConnectivityIntent(qNorm)
 
             IntentType.GO_ONLINE -> handleGoOnlineCommand()
 
@@ -7665,6 +7676,25 @@ Respond only with $scoutName's next reply.
 
         val teach = TeachExtractor.extract(qNorm)
 
+        // "I'm not Leo": take this face out of Leo's pictures. "...I'm Sam" is then taught below.
+        val notMe = ScoutNotMe.parse(qNorm)?.takeIf { peopleDb.hasFaceFor(it) }
+        if (notMe != null) {
+            val face = lastFaceEmbedding
+            val learnable = lastFaceCount == 1 && face != null
+            if (learnable) {
+                peopleDb.removeMisfiled(face!!, rightName = null, wrongName = notMe)
+                whoIsHere.forget()
+                lastKnownFaceName = null
+            }
+            if (teach?.first != FactKey.NAME) {
+                respond(
+                    if (learnable) "I'm sorry about that. Thank you for telling me. Now look at me and say, my name is, and your name."
+                    else "I'm sorry about that. When you're alone in front of me, tell me again so I can fix it."
+                )
+                return true
+            }
+        }
+
         if (teach != null) {
 
             val (factKey, value) = teach
@@ -7726,7 +7756,8 @@ Respond only with $scoutName's next reply.
                 if (!knownPrimaryName.isNullOrBlank() &&
                     !value.equals(knownPrimaryName, ignoreCase = true) &&
                     lastFaceCount >= 1 &&
-                    (lastFaceCount >= 2 || !isExplicitPhrase)) {
+                    // "My name is Leo" from the son he knows about is Leo, not a new name for the user.
+                    (lastFaceCount >= 2 || !isExplicitPhrase || findRelationForName(value) != null)) {
                     val registered = registerFamilyMemberFace(value)
                     if (registered) lastKnownFaceName = value
                     respond(Phrases.pickNamed("remember_name", Phrases.REMEMBER_NAME, value))
@@ -7743,7 +7774,10 @@ Respond only with $scoutName's next reply.
                     peopleDb.setName(targetHash, value)
                     if (embedding != null) peopleDb.storeEmbedding(targetHash, embedding)
                 }
-                if (embedding != null) peopleDb.addNamedEmbedding(value, embedding)
+                if (embedding != null) {
+                    if (lastFaceCount == 1) peopleDb.removeMisfiled(embedding, rightName = value)
+                    peopleDb.addNamedEmbedding(value, embedding)
+                }
                 lastKnownFaceName = value
                 respond(Phrases.pickNamed("remember_my_name", Phrases.REMEMBER_MY_NAME, value))
                 return true
