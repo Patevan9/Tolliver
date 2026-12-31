@@ -1,6 +1,6 @@
 # Tolliver on Google Play: closed beta
 
-Last updated: December 31, 2026. **Bundle 1021 is on hold, do not upload; 1022 will replace it.** Nothing here has been uploaded or published by Claude. Publishing needs Patrick's approval.
+Last updated: December 31, 2026. **Bundle 1021 is on hold, do not upload; 1023 will replace it.** Nothing here has been uploaded or published by Claude. Publishing needs Patrick's approval.
 
 ## Package ID: confirmed
 Play Console shows the Tolliver draft as **`com.scoutface.scout`** (Patrick's screenshot, December 28, 2026). The Play build now uses it. My earlier guess, `com.lippyrobotics.tolliver`, was wrong; bundles 1008 and 1009 carry it and must not be uploaded. People do not see this name in the app, only in the store web address.
