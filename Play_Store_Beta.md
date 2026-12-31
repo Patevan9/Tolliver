@@ -1,6 +1,6 @@
 # Tolliver on Google Play: closed beta
 
-Last updated: December 31, 2026. **Bundle 1021 is on hold, do not upload; 1023 will replace it.** Nothing here has been uploaded or published by Claude. Publishing needs Patrick's approval.
+Last updated: December 31, 2026. **Current file: bundle 1023 (end of this page). Do not upload 1012 to 1021.** Nothing here has been uploaded or published by Claude. Publishing needs Patrick's approval.
 
 ## Package ID: confirmed
 Play Console shows the Tolliver draft as **`com.scoutface.scout`** (Patrick's screenshot, December 28, 2026). The Play build now uses it. My earlier guess, `com.lippyrobotics.tolliver`, was wrong; bundles 1008 and 1009 carry it and must not be uploaded. People do not see this name in the app, only in the store web address.
@@ -112,3 +112,9 @@ Checked in the finished bundle and source. No code changed.
 - Emulator: all 10 reset, report and update jobs pass. mend-13 and brain-14 ended with the emulator dying; brain-13 was still running. Face-drawn checks in those jobs pass and fail at random on every version. No app crash logged.
 - **Not confirmed: the offline brain on Patrick's phone in airplane mode.** Asked twice.
 - Release notes: "First closed test of Tolliver, a friendly companion who works offline. Please use Wi-Fi for the first start: his brain is about 1.1 GB. Say hello, ask him questions, and introduce yourself. Tell us what works and what doesn't."
+
+## Bundle 1023 (December 31, 2026): current
+- Asked for by Patrick after Test 22. Built from app code `a99b1cb`, the same as Test 22. SHA-256 `6d43b5d40cbb94ddc2c6cf9935d22e25179d18408f4613ee919d1a4e4713c4e9`, 90,350,424 bytes. 918 unit tests pass, checks READY. Sent in the chat; Patrick uploads it. Next number 1024.
+- Permissions, build settings and legal text unchanged since 1013, so the content rating and Data safety answers still apply. Release notes: use the ones under 1021.
+- Emulator: all 10 reset, report and update jobs pass; the 3 offline brain jobs fail because the emulator dies, as on every version. The offline brain answered on Patrick's phone in airplane mode (Test 20).
+- Patrick did not report Test 22 results in detail before asking for this file.

@@ -384,6 +384,9 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - 918 unit tests pass. The database part is not covered by them: check it on the phone.
 - **Test 22 sent December 31:** app code `a99b1cb`, code 1022, SHA-256 `be579321...aee7`, same key and permissions as Test 20. Emulator: all 10 reset, report and update jobs pass; mend-13 mended the brain, then the emulator died as before; brain-13 and brain-14 still running when sent. Next: Patrick's phone test, then a Play file, number **1023**, when Patrick asks.
 
+## Play bundle 1023 sent (December 31, 2026)
+- Details in `Play_Store_Beta.md`. Not uploaded or published by Claude. Next: Patrick uploads, sends a screenshot of Publishing overview before review, then 12 testers for 14 days in a row. Fix only real problems. Next number 1024.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
