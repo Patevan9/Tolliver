@@ -56,19 +56,12 @@ jobs:
       - name: Run JVM unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Upload debug APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: scout-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 3
-
+      # The debug APK is built and checked above but not stored: at 92 MB a push it
+      # filled the account's 0.5 GB of storage, and nothing used the stored copies.
       - name: Upload unit test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-results
           path: app/build/test-results/testDebugUnitTest/
-          retention-days: 3
+          retention-days: 1

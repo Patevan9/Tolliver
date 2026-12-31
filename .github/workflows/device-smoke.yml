@@ -7,6 +7,8 @@ name: Device Smoke Test
 on:
   push:
     branches: ['claude/**']
+    # Documents at the top of the repository cannot change the app.
+    paths-ignore: ['*.md']
   workflow_dispatch:
 
 concurrency:
@@ -127,4 +129,4 @@ jobs:
         with:
           name: device-smoke-${{ matrix.name }}
           path: smoke-out/
-          retention-days: 3
+          retention-days: 1

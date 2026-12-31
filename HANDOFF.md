@@ -387,6 +387,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 ## Play bundle 1023 sent (December 31, 2026)
 - Details in `Play_Store_Beta.md`. Not uploaded or published by Claude. Next: Patrick uploads, sends a screenshot of Publishing overview before review, then 12 testers for 14 days in a row. Fix only real problems. Next number 1024.
 
+## GitHub storage cleaned (December 31, 2026)
+- The account's Actions storage hit 100% of 0.5 GB with a $0 budget. This branch's builds had stored 575 files, 4.8 GB. With Patrick's approval 560 were deleted; the 15 for `a99b1cb` (the code of 1023) were kept until they expire on January 3. Releases, `model-v1` and source untouched.
+- On this branch: the debug APK is still built but no longer stored, reports and logs are kept 1 day, and emulator tests skip pushes that change only top-level documents. No test removed. `main` still stores the APK for 14 days until this branch is merged.
+- GitHub says usage already counted this billing cycle does not go down after deleting. A failed upload step may just mean the quota is still blocked.
+- Bundle 1023 is not on GitHub: Patrick has the copy sent in the chat.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
