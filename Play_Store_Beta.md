@@ -1,6 +1,6 @@
 # Tolliver on Google Play: closed beta
 
-Last updated: December 29, 2026. Nothing here has been uploaded or published. Publishing needs Patrick's approval.
+Last updated: December 31, 2026. **Current file: bundle 1021 (end of this page).** Nothing here has been uploaded or published by Claude. Publishing needs Patrick's approval.
 
 ## Package ID: confirmed
 Play Console shows the Tolliver draft as **`com.scoutface.scout`** (Patrick's screenshot, December 28, 2026). The Play build now uses it. My earlier guess, `com.lippyrobotics.tolliver`, was wrong; bundles 1008 and 1009 carry it and must not be uploaded. People do not see this name in the app, only in the store web address.
@@ -104,3 +104,11 @@ Checked in the finished bundle and source. No code changed.
 | Voice, app interactions, everything else | not declared | | | | |
 - Verified: no advertising ID permission or library; our own connections all use https; location and Gemini need the consent screen; our code never records audio.
 - Not verified: the full ML Kit and Data safety help pages (blocked here), and what the phone's speech service sends.
+
+## Bundle 1021 (December 31, 2026): current, replaces 1013
+- Patrick: "he is working great", asked for the closed testing file. Built from `5599cc4`. SHA-256 `9974aded55c0cb4296bdbc7c4ded9a752769cd610945c97ea919d476cb1f5af5`, 90,346,823 bytes. 912 unit tests pass, checks READY. Sent in the chat; Patrick uploads it. Next number 1022.
+- Permissions, build settings and in-app legal text are identical to 1013, no audio recording code, no new web addresses: the content rating and Data safety answers above still apply.
+- Off in this build: donation links, developer screens, the pop-up naming the brain.
+- Emulator: all 10 reset, report and update jobs pass. mend-13 and brain-14 ended with the emulator dying; brain-13 was still running. Face-drawn checks in those jobs pass and fail at random on every version. No app crash logged.
+- **Not confirmed: the offline brain on Patrick's phone in airplane mode.** Asked twice.
+- Release notes: "First closed test of Tolliver, a friendly companion who works offline. Please use Wi-Fi for the first start: his brain is about 1.1 GB. Say hello, ask him questions, and introduce yourself. Tell us what works and what doesn't."
