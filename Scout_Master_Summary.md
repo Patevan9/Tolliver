@@ -1565,3 +1565,5 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Closed testing file, December 31, 2026:** Play bundle 1023, same app code as Test 22, replaces 1021. Sent to Patrick to upload.
 
 **Closed testing live, January 1, 2027:** Patrick reports that Play bundle 1023 is available to closed testers on Google Play.
+
+**Play bundle 1024, January 1, 2027:** fixes the silent, deaf first 45 seconds after the first brain download. Sent to Patrick to upload to closed testing.

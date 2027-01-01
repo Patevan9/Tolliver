@@ -402,7 +402,7 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick installed 1023 from Play, let the brain download, turned on airplane mode at once: no greeting, microphone off. Later, with airplane mode off, he heard and worked well.
 - Found in the code: after a first download "thanks for waiting" and the greeting are requested together. The first line's timer cleared the second line's slot, so neither was spoken, `isSpeaking` stayed true and the microphone stayed closed until the 45-second watchdog. Internet plays no part, so most testers would meet it on their first start. Fixed with `ScoutSpeechDispatchGuard.slotAfterDelay`; 919 unit tests pass. Not yet seen on a phone.
 - Not ruled out: the phone's speech service also needing internet. Patrick's phone heard questions in airplane mode on Test 20. Phones without an offline speech pack will not hear offline.
-- In the code, not in any build. Next number 1024, when Patrick approves.
+- Bundle 1024 with this fix was sent January 1, see `Play_Store_Beta.md`. Next number 1025. Order of later work suggested to Patrick: closed test, split `MainActivity`, Claude and OpenAI, trial and purchase, Spanish. Nothing started.
 
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
