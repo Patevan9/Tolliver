@@ -393,6 +393,11 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - GitHub says usage already counted this billing cycle does not go down after deleting. A failed upload step may just mean the quota is still blocked.
 - Bundle 1023 is not on GitHub: Patrick has the copy sent in the chat.
 
+## Closed test is live (January 1, 2027)
+- Patrick uploaded 1023 to closed testing; Play Console says it is available to closed testers. Patrick is finding testers through the TestCircle app.
+- Not yet confirmed: an install from the Play link, the brain download in the Play version, and how many testers have joined.
+- Next: 12 testers joined for 14 days in a row, collect feedback, fix only real problems. Next number 1024.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.
