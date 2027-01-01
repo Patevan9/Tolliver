@@ -5302,9 +5302,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val dispatchRunnable = Runnable {
 
             val stillPending = ScoutSpeechDispatchGuard.isStillPending(pendingSpeechDispatchId, dispatchId)
-            pendingSpeechDispatchId = 0
+            pendingSpeechDispatchId = ScoutSpeechDispatchGuard.slotAfterDelay(pendingSpeechDispatchId, dispatchId)
+            if (!stillPending) {
+                // Replaced by a newer line, which still owns the slot and speaks instead.
+                ttsDispatchSources.remove(dispatchId)
+                return@Runnable
+            }
             pendingSpeechDispatchRunnable = null
-            if (!stillPending) return@Runnable
 
             // PR #71 review round 3: this dispatch is about to actually
             // reach the TTS engine -- it's SUBMITTED from this point, but not

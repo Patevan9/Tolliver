@@ -72,6 +72,14 @@ object ScoutSpeechDispatchGuard {
         candidateDispatchId != 0 && activeDispatchId == candidateDispatchId
 
     /**
+     * What the pending slot holds once `candidateDispatchId`'s delay has run out. A line that was
+     * already replaced must leave the slot to the newer one: when it cleared it instead, neither
+     * line was spoken and the microphone stayed off for 45 seconds.
+     */
+    fun slotAfterDelay(activeDispatchId: Int, candidateDispatchId: Int): Int =
+        if (activeDispatchId == candidateDispatchId) 0 else activeDispatchId
+
+    /**
      * PR #71 review round 3. Whether `dispatchId` is the one whose
      * completion should drive MainActivity's GLOBAL speaking state cleanup
      * (isSpeaking, face, captions, cooldown timers, wantListening, presence

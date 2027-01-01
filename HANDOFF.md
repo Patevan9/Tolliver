@@ -398,6 +398,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Not yet confirmed: an install from the Play link, the brain download in the Play version, and how many testers have joined.
 - Next: 12 testers joined for 14 days in a row, collect feedback, fix only real problems. Next number 1024.
 
+## Silent and deaf right after the first download (January 1, 2027, found in 1023)
+- Patrick installed 1023 from Play, let the brain download, turned on airplane mode at once: no greeting, microphone off. Later, with airplane mode off, he heard and worked well.
+- Found in the code: after a first download "thanks for waiting" and the greeting are requested together. The first line's timer cleared the second line's slot, so neither was spoken, `isSpeaking` stayed true and the microphone stayed closed until the 45-second watchdog. Internet plays no part, so most testers would meet it on their first start. Fixed with `ScoutSpeechDispatchGuard.slotAfterDelay`; 919 unit tests pass. Not yet seen on a phone.
+- Not ruled out: the phone's speech service also needing internet. Patrick's phone heard questions in airplane mode on Test 20. Phones without an offline speech pack will not hear offline.
+- In the code, not in any build. Next number 1024, when Patrick approves.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

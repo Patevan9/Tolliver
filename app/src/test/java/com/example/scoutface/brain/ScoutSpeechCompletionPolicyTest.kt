@@ -183,4 +183,17 @@ class ScoutSpeechDispatchGuardTest {
             dispatchId = 1, audibleDispatchId = 3, submittedDispatchId = 3
         ))
     }
+
+    @Test
+    fun `of two lines asked for at the same moment the newer one is spoken`() {
+        // Right after the first download: "thanks for waiting", then the greeting, both on one delay.
+        var slot = 2
+        val spoken = mutableListOf<Int>()
+        for (dispatch in listOf(1, 2)) {
+            if (ScoutSpeechDispatchGuard.isStillPending(slot, dispatch)) spoken.add(dispatch)
+            slot = ScoutSpeechDispatchGuard.slotAfterDelay(slot, dispatch)
+        }
+        assertEquals(listOf(2), spoken)
+        assertEquals(0, slot)
+    }
 }
