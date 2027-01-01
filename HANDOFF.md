@@ -404,6 +404,10 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - Patrick's phone does not need internet to hear: it heard questions in airplane mode on Test 20, and on January 1 Patrick asked for Spanish in airplane mode and he answered in Spanish, so the offline brain can produce some. Phones without an offline speech pack will not hear offline.
 - Bundle 1024 with this fix was sent January 1, see `Play_Store_Beta.md`. Next number 1025. Order of later work suggested to Patrick: closed test, split `MainActivity`, Claude and OpenAI, trial and purchase, Spanish. Nothing started.
 
+## Now (January 1, 2027)
+- 1024 is live in closed testing with 16 testers reported. Keep 12 or more joined for 14 days in a row; the Play Console Dashboard has the official count. Collect feedback, fix only real problems, build nothing without Patrick's approval.
+- Waiting to hear: does a new tester get a hello right after the first download?
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

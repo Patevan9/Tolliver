@@ -120,6 +120,6 @@ Checked in the finished bundle and source. No code changed.
 - Patrick did not report Test 22 results in detail before asking for this file.
 
 ## Bundle 1024 (January 1, 2027): current, replaces 1023
-- One change: he speaks and listens right after the first brain download. App code `277a5d9`. SHA-256 `72d88da1464d447eefc27c1b9859f2df598bd201194eab658eeeefa25e2e62c5`, 90,350,540 bytes. 919 unit tests pass, checks READY. Patrick uploaded it to closed testing on January 1; Google's review not confirmed yet. Next number 1025.
+- One change: he speaks and listens right after the first brain download. App code `277a5d9`. SHA-256 `72d88da1464d447eefc27c1b9859f2df598bd201194eab658eeeefa25e2e62c5`, 90,350,540 bytes. 919 unit tests pass, checks READY. Patrick uploaded it to closed testing on January 1; Google approved it and it is available to closed testers. Patrick reported 16 testers. Next number 1025.
 - Emulator: 9 of 10 reset, report and update jobs pass. In the tenth the emulator died before the memory restore; the other four copies of that job pass. The 3 offline brain jobs fail because the emulator dies, as before.
 - The first start after a download has not been seen on a phone with this fix. Permissions and legal text unchanged, so the Console answers still apply.
