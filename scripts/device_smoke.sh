@@ -274,25 +274,27 @@ colour() { db "SELECT value FROM entity_memory WHERE entity='test_friend';"; }
 saved() { adb shell 'ls /sdcard/Download /sdcard/Documents 2>/dev/null' | grep -i tolliver | head -1 | tr -d '\r'; }
 open_page() { adb shell su 0 am start -n $PKG/.MemoryFileActivity 2>&1 | tail -1; sleep 4; }
 # Back closes the keyboard, but with no keyboard it would close our question instead.
-keys_away() { sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent KEYCODE_BACK; sleep 1; }
+keys_away() { sleep 1; adb shell dumpsys input_method | grep -qE 'mInputShown=true|mIsInputViewShown=true' && adb shell input keyevent KEYCODE_BACK; sleep 1; }
+adb shell settings put secure show_ime_with_hard_keyboard 0
 NAME="Memories $(adb shell date +%F | tr -d '\r').tolliver"
 teach teal
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
 open_page; shot m1_page; seen | tee "$OUT/m1.txt"
 tap "Save his memories"; sleep 2; shot m2_password
-tap "Password (8 or more letters or numbers)"; adb shell input text blueriver7; keys_away
-tap "Type it again"; adb shell input text blueriver7; keys_away; shot m3_typed
-tap "Next"; sleep 6; shot m4_place; seen > "$OUT/m4.txt"
+tap "Choose a password"; adb shell input text blueriver7; keys_away; shot m3_typed
+tap "Next"; sleep 2; seen > "$OUT/m3.txt"; check "he shows the password to write down" "grep -q blueriver7 '$OUT/m3.txt'"
+tap "I wrote it down"; sleep 6; shot m4_place; seen > "$OUT/m4.txt"
 tap "SAVE"; sleep 6; shot m5_saved; seen | tee "$OUT/m5.txt"
 check "he says the file was saved" "grep -qi 'are saved' '$OUT/m5.txt'"
 check "the file is there" "[ -n \"$(saved)\" ]"
+tap "OK"
 teach red; check "the memory was changed afterwards" "colour | grep -q red"
 PID=$(adb shell pidof $PKG | tr -d '\r')
 tap "Bring memories back"; sleep 5; shot m6_pick; seen > "$OUT/m6.txt"
 tap "$NAME"; sleep 3
 tap "Password"; adb shell input text wrongpass1; keys_away; tap "Open"; sleep 6
 seen | tee "$OUT/m7.txt"; check "a wrong password changes nothing" "grep -qi 'did not open' '$OUT/m7.txt' && colour | grep -q red"
-tap "Bring memories back"; sleep 5; tap "$NAME"; sleep 3
+tap "OK"; tap "Bring memories back"; sleep 5; tap "$NAME"; sleep 3
 tap "Password"; adb shell input text blueriver7; keys_away; tap "Open"; sleep 7
 shot m8_confirm; seen | tee "$OUT/m8.txt"
 check "he asks before changing anything" "grep -qi 'replace what he remembers' '$OUT/m8.txt' && colour | grep -q red"

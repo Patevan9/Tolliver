@@ -40,7 +40,7 @@ class MemoryFileActivity : AppCompatActivity() {
     private val choosePlace = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) {
             packed.delete()
-            say("Nothing was saved.")
+            tell("Nothing was saved.")
         } else writeTo(uri)
     }
 
@@ -58,12 +58,12 @@ class MemoryFileActivity : AppCompatActivity() {
         }
         page.addView(text("His memories", 26f, Color.WHITE))
         page.addView(text("Keep a copy somewhere safe, or move him to a new phone.", 18f, SOFT))
+        status = text("", 18f, Color.WHITE).apply { accessibilityLiveRegion = TextView.ACCESSIBILITY_LIVE_REGION_POLITE }
+        page.addView(status)
         saveButton = bigButton("Save his memories") { askWhatToSave() }
         restoreButton = bigButton("Bring memories back") { chooseFile.launch(arrayOf("*/*")) }
         page.addView(saveButton)
         page.addView(restoreButton)
-        status = text("", 18f, Color.WHITE).apply { accessibilityLiveRegion = TextView.ACCESSIBILITY_LIVE_REGION_POLITE }
-        page.addView(status)
         page.addView(text(
             "The file is locked with a password you choose. Nothing is sent anywhere unless you pick an online place to keep it.",
             15f, SOFT
@@ -77,27 +77,36 @@ class MemoryFileActivity : AppCompatActivity() {
 
     // ── Saving ────────────────────────────────────────────────────
 
-    private fun askWhatToSave() {
-        val first = passwordField("Password (8 or more letters or numbers)")
-        val again = passwordField("Type it again")
-        val faces = CheckBox(this).apply { text = "Also save the faces he knows"; textSize = 17f; isChecked = false }
+    private fun askWhatToSave(typed: String = "", withFaces: Boolean = false) {
+        val field = passwordField("Choose a password").apply { setText(typed) }
+        val faces = CheckBox(this).apply { text = "Also save the faces he knows"; textSize = 17f; isChecked = withFaces }
         val form = form(
-            text("This saves the facts you taught him, past chats, his journal and habits. API keys are never saved.", 16f),
-            first, again, faces,
+            field, faces,
+            text("Use 8 or more letters or numbers.", 16f),
             text("Faces are private. Only save them if you will keep the file safe.", 15f),
-            text("Write your password down. Nobody can recover it, and without it the file cannot be opened.", 16f)
+            text("This saves the facts you taught him, past chats, his journal and habits. API keys are never saved.", 15f)
         )
         dialog("Save his memories", form, "Next") { close ->
-            val password = ScoutMemoryFile.tidyPassword(first.text.toString())
-            when {
-                password.length < ScoutMemoryFile.MIN_PASSWORD -> first.error = "Use 8 or more"
-                password != ScoutMemoryFile.tidyPassword(again.text.toString()) -> again.error = "These do not match"
-                else -> {
-                    close()
-                    pack(password, faces.isChecked)
-                }
+            val password = ScoutMemoryFile.tidyPassword(field.text.toString())
+            if (password.length < ScoutMemoryFile.MIN_PASSWORD) field.error = "Use 8 or more"
+            else {
+                close()
+                askToWriteDown(password, faces.isChecked)
             }
         }
+    }
+
+    // Shown large instead of asking for it twice: easier, and it gets written down.
+    private fun askToWriteDown(password: String, withFaces: Boolean) {
+        AlertDialog.Builder(this)
+            .setTitle("Write this password down")
+            .setView(form(
+                text(password, 28f),
+                text("Nobody can recover it. Without it, the file cannot be opened.", 17f)
+            ))
+            .setPositiveButton("I wrote it down") { _, _ -> pack(password, withFaces) }
+            .setNegativeButton("Change it") { _, _ -> askWhatToSave(password, withFaces) }
+            .show()
     }
 
     private fun pack(password: String, withFaces: Boolean) = work("Getting his memories ready…", "His memories could not be saved. Please try again.") {
@@ -110,7 +119,7 @@ class MemoryFileActivity : AppCompatActivity() {
                 choosePlace.launch("Memories $day.tolliver")
             } catch (_: Exception) {
                 packed.delete()
-                say("This phone has no app for choosing a place to save.")
+                tell("This phone has no app for choosing a place to save.")
             }
         }
     }
@@ -121,7 +130,7 @@ class MemoryFileActivity : AppCompatActivity() {
             contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
             // Read back: a file that only looks saved is worse than none.
             if (!read(uri).contentEquals(bytes)) throw java.io.IOException("read back differs")
-            onScreen { say("✓ His memories are saved. Keep the file and your password safe.") }
+            onScreen { tell("✓ His memories are saved. Keep the file and your password safe.") }
         } catch (e: Exception) {
             try { DocumentsContract.deleteDocument(contentResolver, uri) } catch (_: Exception) { }
             throw e
@@ -144,17 +153,17 @@ class MemoryFileActivity : AppCompatActivity() {
 
     private fun open(uri: Uri, password: String) = work("Opening the file…", "That file could not be read. Nothing has changed.") {
         when (val opened = ScoutMemoryFile.open(read(uri), password)) {
-            ScoutMemoryFile.Opened.NotOurs -> onScreen { say("That is not one of his memory files. Nothing has changed.") }
-            ScoutMemoryFile.Opened.TooNew -> onScreen { say(TOO_NEW) }
+            ScoutMemoryFile.Opened.NotOurs -> onScreen { tell("That is not one of his memory files. Nothing has changed.") }
+            ScoutMemoryFile.Opened.TooNew -> onScreen { tell(TOO_NEW) }
             ScoutMemoryFile.Opened.WrongPasswordOrDamaged -> onScreen {
-                say("That password did not open the file. Check it and try again. Nothing has changed.")
+                tell("That password did not open the file. Check it and try again. Nothing has changed.")
             }
             is ScoutMemoryFile.Opened.Memories -> {
                 val (check, summary) = MemoryTransfer.setAside(applicationContext, opened)
                 onScreen {
                     when {
-                        check == MemoryTransfer.Check.TOO_NEW -> say(TOO_NEW)
-                        summary == null -> say("That file is damaged. Nothing has changed.")
+                        check == MemoryTransfer.Check.TOO_NEW -> tell(TOO_NEW)
+                        summary == null -> tell("That file is damaged. Nothing has changed.")
                         else -> confirm(opened.savedAtMs, summary)
                     }
                 }
@@ -175,11 +184,11 @@ class MemoryFileActivity : AppCompatActivity() {
                     "To keep today's memories too, go back and save them first.\n\nHe will restart."
             )
             .setPositiveButton("Bring them back") { _, _ ->
-                if (!MemoryTransfer.restoreAndRestart(this)) say("That did not work. Nothing has changed.")
+                if (!MemoryTransfer.restoreAndRestart(this)) tell("That did not work. Nothing has changed.")
             }
             .setNegativeButton("Go back") { _, _ ->
                 MemoryTransfer.forgetSetAside(applicationContext)
-                say("Nothing has changed.")
+                tell("Nothing has changed.")
             }
             .setCancelable(false)
             .show()
@@ -207,7 +216,7 @@ class MemoryFileActivity : AppCompatActivity() {
                 job()
             } catch (e: Throwable) {
                 Log.e("MemoryTransfer", "failed: ${e.javaClass.simpleName}")
-                onScreen { say(failed) }
+                onScreen { tell(failed) }
             }
             onScreen { busy(false) }
         }.start()
@@ -221,6 +230,12 @@ class MemoryFileActivity : AppCompatActivity() {
     }
 
     private fun say(message: String) { status.text = message }
+
+    /** How it ended. A pop-up, because on a small screen a line on the page can be out of sight. */
+    private fun tell(message: String) {
+        say("")
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
+    }
 
     /** Stays open until [onNext] calls its close function, so a typing mistake loses nothing. */
     private fun dialog(title: String, content: ScrollView, next: String, onNext: (close: () -> Unit) -> Unit) {
@@ -241,11 +256,12 @@ class MemoryFileActivity : AppCompatActivity() {
     private fun passwordField(hint: String) = EditText(this).apply {
         this.hint = hint
         textSize = 20f
+        isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         isSaveEnabled = false
         // Sideways, some keyboards otherwise cover the whole screen and hide the question.
-        imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
+        imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or android.view.inputmethod.EditorInfo.IME_ACTION_DONE or android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
     }
 
     private fun text(words: String, size: Float, color: Int? = null) = TextView(this).apply {
