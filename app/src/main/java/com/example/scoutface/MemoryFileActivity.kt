@@ -173,7 +173,7 @@ class MemoryFileActivity : AppCompatActivity() {
 
     private fun confirm(savedAtMs: Long, found: MemoryTransfer.Summary) {
         say("")
-        val day = DateFormat.getDateInstance(DateFormat.LONG).format(Date(savedAtMs))
+        val day = DateFormat.getDateInstance(DateFormat.LONG, Locale.US).format(Date(savedAtMs))
         val faces = if (found.faces > 0) "  · Faces of ${found.faces} people\n" else ""
         AlertDialog.Builder(this)
             .setTitle("Bring these memories back?")

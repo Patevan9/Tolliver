@@ -88,6 +88,8 @@
             android:backgroundTint="#9BBEFF"
             android:paddingHorizontal="28dp"
             android:text="Next"
+            android:textAllCaps="false"
+            android:textSize="18sp"
             android:textColor="#0D1728"
             android:textStyle="bold" />
 

@@ -414,6 +414,10 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - **When this ships:** the live privacy page must match `privacy.html` here (faces may now leave the phone inside a locked file the person saves), and the Data safety answers need a second look.
 - Step 2: 7-day trial and $19.99 purchase, switched off for testers, tried through Internal testing. Before sales: Google shows a personal seller's full address publicly; Patrick needs a payments profile.
 
+## First tester reviews (TestCircle, January 2, 2027)
+- Three read so far, all kind, no crashes reported. Patrick approved five small fixes; they are in code, not in any build: larger Settings text; one start hint ("Say <his name> to start talking" and the swipe to Settings) that waits until nothing covers his face and stays 12 seconds (`ScoutStartHint`); setup button in normal letters (a Turkish phone made a dotted capital I); the spoken date always in English. People who already have the app will see the hint once.
+- Seen, not changed: pop-up buttons are still all capitals, so a Turkish phone can show the same dotted I there.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

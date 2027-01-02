@@ -139,6 +139,7 @@ import com.example.scoutface.brain.ScoutMemorySwap
 import com.example.scoutface.brain.ScoutNotMe
 import com.example.scoutface.brain.ScoutOnlineQuestion
 import com.example.scoutface.brain.ScoutTimeQuestion
+import com.example.scoutface.brain.ScoutStartHint
 import com.example.scoutface.brain.ScoutWelcome
 import com.example.scoutface.brain.ScoutNameCall
 import com.example.scoutface.brain.ScoutFaceSampleQuality
@@ -1404,6 +1405,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         isForeground = false
         stopListeningSafe()
         handler.removeCallbacks(recognizerWatchdog)
+        handler.removeCallbacks(startHintRunnable)
+        startHint.tick(false)
+        hideStartHint()
 
         // A pending requestCameraStartup()/requestSpeechStartup() delayed callback (or the
         // startupSettled timer chained after it) is deliberately NOT cancelled here -- each
@@ -1438,6 +1442,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Re-arm the watchdog that onPause() stopped.
         setupRecognizerWatchdog()
+
+        if (!scoutPrefs.getBoolean(ScoutStartHint.PREF_SEEN, false)) {
+            handler.removeCallbacks(startHintRunnable)
+            handler.postDelayed(startHintRunnable, ScoutStartHint.TICK_MS)
+        }
 
         if (scoutPrefs.getBoolean(ScoutWelcome.PREF_RENAMED, false) && systemsStarted && LlamaEngine.isReady) {
             handler.postDelayed(sayNewNameRunnable, 700L)
@@ -1663,8 +1672,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         })
 
-        showSwipeHintIfNeeded()
-
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1673,52 +1680,51 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     }
 
-    private fun showSwipeHintIfNeeded() {
+    private val startHint = ScoutStartHint()
+    private var startHintView: android.widget.TextView? = null
 
-        if (prefs.getBoolean("swipe_hint_shown", false)) return
-
-        prefs.edit().putBoolean("swipe_hint_shown", true).apply()
-
-        handler.postDelayed({
-
-            val container = findViewById<android.widget.FrameLayout>(R.id.hintContainer)
-
-            val density = resources.displayMetrics.density
-
-            val hint = android.widget.TextView(this).apply {
-
-                text = "→  Swipe right for Settings"
-
-                textSize = 15f
-
-                setTextColor(android.graphics.Color.WHITE)
-
-                setBackgroundColor(android.graphics.Color.parseColor("#CC000E1A"))
-
-                setPadding((20 * density).toInt(), (12 * density).toInt(), (20 * density).toInt(), (12 * density).toInt())
-
-                val lp = android.widget.FrameLayout.LayoutParams(
-
-                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-
-                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
-
-                )
-
-                lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
-
-                lp.setMargins((24 * density).toInt(), 0, 0, (40 * density).toInt())
-
-                layoutParams = lp
-
+    private val startHintRunnable = object : Runnable {
+        override fun run() {
+            when (startHint.tick(isForeground && systemsStarted && hasWindowFocus())) {
+                ScoutStartHint.Do.WAIT -> hideStartHint()
+                ScoutStartHint.Do.SHOW -> if (startHintView == null) showStartHint()
+                ScoutStartHint.Do.DONE -> {
+                    hideStartHint()
+                    scoutPrefs.edit().putBoolean(ScoutStartHint.PREF_SEEN, true).apply()
+                    return
+                }
             }
+            handler.postDelayed(this, ScoutStartHint.TICK_MS)
+        }
+    }
 
-            container?.addView(hint)
+    private fun showStartHint() {
+        val container = findViewById<android.widget.FrameLayout>(R.id.hintContainer) ?: return
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        startHintView = android.widget.TextView(this).apply {
+            text = ScoutStartHint.text(truthDb.getFactValue(ENTITY_SCOUT, FactKey.NAME) ?: "Tolliver")
+            textSize = 20f
+            setLineSpacing(0f, 1.3f)
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundColor(android.graphics.Color.parseColor("#CC000E1A"))
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                // Captions use the bottom of the screen.
+                gravity = android.view.Gravity.START or
+                    (if (captionsEnabled) android.view.Gravity.TOP else android.view.Gravity.BOTTOM)
+                setMargins(dp(24), dp(24), dp(24), dp(40))
+            }
+        }
+        container.addView(startHintView)
+    }
 
-            handler.postDelayed({ container?.removeView(hint) }, 4500L)
-
-        }, 3000L)
-
+    private fun hideStartHint() {
+        startHintView?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        startHintView = null
     }
 
     // Whole-word match, not a bare substring check -- "out" must not match inside
@@ -4142,7 +4148,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun handleDateIntent() {
 
-        val fmt = SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault())
+        val fmt = SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US)
 
         fmt.timeZone = TimeZone.getDefault()
 

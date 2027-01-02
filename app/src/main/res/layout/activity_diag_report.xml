@@ -85,6 +85,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Share Report…"
+            android:textAllCaps="false"
             android:textSize="16sp" />
 
     </LinearLayout>

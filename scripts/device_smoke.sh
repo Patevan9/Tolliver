@@ -266,6 +266,20 @@ fi
 
 if [ "$PART" = memories ]; then
 check "new version installs" "adb install -g '$NEW' | grep -q Success"
+# Pictures of Setup and Settings at a phone's real proportions, printed in the log to be looked at.
+picture() { shot "look_$1"; python3 - "$OUT/look_$1.png" "$1" <<'PY'
+import sys,base64,io
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((900,900)); b=io.BytesIO(); im.save(b,'JPEG',quality=60)
+print("LOOK|"+sys.argv[2]+"|"+base64.b64encode(b.getvalue()).decode())
+PY
+}
+adb shell wm size 720x1600; adb shell wm density 320; sleep 2
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; picture setup; seen | tee "$OUT/setup.txt"
+check "setup button is in normal letters" "grep -q 'text=\"Next\"' '$OUT/setup.txt'"
+adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -1; sleep 4; picture settings; cp "$OUT/look_settings.png" "$OUT/8_settings.png"
+tap "My Household"; sleep 1; picture household
+adb shell am force-stop $PKG
 "$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null &
 onboard_start; sleep 16
 adb shell am force-stop $PKG

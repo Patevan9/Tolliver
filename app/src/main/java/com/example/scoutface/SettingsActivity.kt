@@ -251,8 +251,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun mainHeader(): View {
         val v = vCol(BG).padded(dp(20), dp(52), dp(20), dp(12))
-        v.addView(lbl("Settings", 26f, TXT, bold = true))
-        v.addView(lbl("Customize Tolliver to fit your family.", 13f, TXT_SEC).padded(0, dp(4), 0, dp(12)))
+        v.addView(lbl("Settings", 28f, TXT, bold = true))
+        v.addView(lbl("Customize Tolliver to fit your family.", 16f, TXT_SEC).padded(0, dp(4), 0, dp(12)))
         return v
     }
 
@@ -496,14 +496,14 @@ class SettingsActivity : AppCompatActivity() {
         fun box(text: String, hintText: String, rows: Int) = EditText(this).apply {
             setText(text)
             hint = hintText
-            textSize = 16f
+            textSize = 20f
             minLines = rows
             gravity = Gravity.TOP
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(ScoutReplyReport.MAX_CHARS))
         }
-        fun label(text: String) = TextView(this).apply { this.text = text; textSize = 16f; setPadding(0, dp(10), 0, 0) }
+        fun label(text: String) = TextView(this).apply { this.text = text; textSize = 20f; setPadding(0, dp(10), 0, 0) }
 
         val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
         val replyBox = box(reply.take(ScoutReplyReport.MAX_CHARS), "What Tolliver said", 2)
@@ -650,7 +650,7 @@ class SettingsActivity : AppCompatActivity() {
         fun amountButton(amount: Int): Button {
             val btn = Button(this).apply {
                 text = "\$$amount"
-                textSize = 15f; isAllCaps = false
+                textSize = 18f; isAllCaps = false
                 setPadding(dp(8), dp(14), dp(8), dp(14))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(8)
@@ -724,7 +724,7 @@ class SettingsActivity : AppCompatActivity() {
         val cur = scoutPrefs.getString("robot_name", "Tolliver") ?: "Tolliver"
         val edit = EditText(this).apply {
             setText(cur)
-            textSize = 16f
+            textSize = 20f
             setTextColor(TXT)
             setHintTextColor(TXT_MUTE)
             hint = "Tolliver"
@@ -734,9 +734,9 @@ class SettingsActivity : AppCompatActivity() {
             setSelection(cur.length)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        cardWrap.addView(lbl("Robot Name", 12f, TXT_SEC).padded(0, 0, 0, dp(8)))
+        cardWrap.addView(lbl("Robot Name", 16f, TXT_SEC).padded(0, 0, 0, dp(8)))
         cardWrap.addView(edit)
-        cardWrap.addView(lbl("Choose the name Tolliver will use when speaking.", 12f, TXT_MUTE).padded(0, dp(8), 0, 0))
+        cardWrap.addView(lbl("Choose the name Tolliver will use when speaking.", 16f, TXT_MUTE).padded(0, dp(8), 0, 0))
         body.addView(cardWrap)
 
         body.addView(spacer(dp(16)))
@@ -823,8 +823,8 @@ class SettingsActivity : AppCompatActivity() {
         val col = vCol(Color.TRANSPARENT).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        col.addView(lbl(title, 15f, TXT, bold = true))
-        col.addView(lbl(sub, 12f, TXT_SEC).padded(0, dp(2), 0, 0))
+        col.addView(lbl(title, 18f, TXT, bold = true))
+        col.addView(lbl(sub, 16f, TXT_SEC).padded(0, dp(2), 0, 0))
         card.addView(col)
         card.addView(lbl("›", 22f, TXT_MUTE).padded(dp(8), 0, 0, 0))
         return card
@@ -855,7 +855,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun sectionLabel(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 11f
+        textSize = 15f
         setTextColor(TXT_MUTE)
         typeface = Typeface.DEFAULT_BOLD
         letterSpacing = 0.12f
@@ -891,9 +891,9 @@ class SettingsActivity : AppCompatActivity() {
             setOnClickListener { pop() }
         }
         backRow.addView(lbl("←", 22f, ACCENT).padded(dp(8), dp(8), dp(16), dp(8)))
-        backRow.addView(lbl(title, 16f, TXT, bold = true))
+        backRow.addView(lbl(title, 20f, TXT, bold = true))
         v.addView(backRow)
-        if (sub.isNotEmpty()) v.addView(lbl(sub, 13f, TXT_SEC).padded(dp(20), dp(4), dp(20), dp(12)))
+        if (sub.isNotEmpty()) v.addView(lbl(sub, 16f, TXT_SEC).padded(dp(20), dp(4), dp(20), dp(12)))
         return v
     }
 
@@ -909,10 +909,10 @@ class SettingsActivity : AppCompatActivity() {
         val col = vCol(Color.TRANSPARENT).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        col.addView(lbl(title, 15f, titleColor))
-        if (sub.isNotEmpty()) col.addView(lbl(sub, 12f, TXT_SEC).padded(0, dp(2), 0, 0))
+        col.addView(lbl(title, 18f, titleColor))
+        if (sub.isNotEmpty()) col.addView(lbl(sub, 16f, TXT_SEC).padded(0, dp(2), 0, 0))
         row.addView(col)
-        if (value.isNotEmpty()) row.addView(lbl(value, 13f, ACCENT).padded(dp(8), 0, dp(4), 0))
+        if (value.isNotEmpty()) row.addView(lbl(value, 16f, ACCENT).padded(dp(8), 0, dp(4), 0))
         row.addView(lbl("›", 22f, TXT_MUTE).padded(dp(4), 0, 0, 0))
         return row
     }
@@ -925,8 +925,8 @@ class SettingsActivity : AppCompatActivity() {
         val col = vCol(Color.TRANSPARENT).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        col.addView(lbl(title, 15f, if (enabled) TXT else TXT_MUTE))
-        if (sub.isNotEmpty()) col.addView(lbl(sub, 12f, TXT_SEC).padded(0, dp(2), 0, 0))
+        col.addView(lbl(title, 18f, if (enabled) TXT else TXT_MUTE))
+        if (sub.isNotEmpty()) col.addView(lbl(sub, 16f, TXT_SEC).padded(0, dp(2), 0, 0))
         row.addView(col)
         row.addView(Switch(this).apply {
             isChecked = checked
@@ -948,12 +948,12 @@ class SettingsActivity : AppCompatActivity() {
         val col = vCol(Color.TRANSPARENT).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        col.addView(lbl("Reset Voice to Default", 15f, TXT))
-        col.addView(lbl("Pitch 1.00  ·  Speed 1.00", 12f, TXT_SEC).padded(0, dp(2), 0, 0))
+        col.addView(lbl("Reset Voice to Default", 18f, TXT))
+        col.addView(lbl("Pitch 1.00  ·  Speed 1.00", 16f, TXT_SEC).padded(0, dp(2), 0, 0))
         row.addView(col)
         row.addView(Button(this).apply {
             text = "Reset"
-            textSize = 13f; isAllCaps = false
+            textSize = 16f; isAllCaps = false
             setTextColor(Color.WHITE)
             background = roundRect(DIM_BLUE, 8)
             setPadding(dp(16), dp(8), dp(16), dp(8))
@@ -973,14 +973,14 @@ class SettingsActivity : AppCompatActivity() {
     private fun sliderRow(icon: String, title: String, sub: String, key: String, prefs: SharedPreferences, min: Float, max: Float, def: Float, preview: Boolean = false): View {
         val col = vCol(Color.TRANSPARENT).padded(dp(20), dp(14), dp(20), dp(14))
         val header = hRow(Color.TRANSPARENT).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(lbl("$icon  $title", 15f, TXT).apply {
+        header.addView(lbl("$icon  $title", 18f, TXT).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val cur = prefs.getFloat(key, def)
-        val valLabel = lbl(String.format("%.2f", cur), 14f, ACCENT, bold = true)
+        val valLabel = lbl(String.format("%.2f", cur), 17f, ACCENT, bold = true)
         header.addView(valLabel)
         col.addView(header)
-        col.addView(lbl(sub, 12f, TXT_SEC).padded(dp(24), dp(2), 0, dp(8)))
+        col.addView(lbl(sub, 16f, TXT_SEC).padded(dp(24), dp(2), 0, dp(8)))
         val steps = 30
         val rangeMin = min
         val rangeMax = max
@@ -1019,8 +1019,8 @@ class SettingsActivity : AppCompatActivity() {
         val row = vCol(Color.TRANSPARENT).apply {
             setPadding(dp(20), dp(14), dp(20), dp(14))
         }
-        row.addView(lbl(title, 15f, TXT))
-        row.addView(lbl(status, 13f, statusColor).padded(0, dp(4), 0, 0))
+        row.addView(lbl(title, 18f, TXT))
+        row.addView(lbl(status, 16f, statusColor).padded(0, dp(4), 0, 0))
         return row
     }
 
@@ -1028,7 +1028,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun footerNote(text: String): LinearLayout {
         val v = vCol(Color.TRANSPARENT).padded(dp(4), dp(16), dp(4), dp(8))
-        v.addView(lbl(text, 12f, TXT_MUTE).apply { setLineSpacing(0f, 1.4f) })
+        v.addView(lbl(text, 16f, TXT_MUTE).apply { setLineSpacing(0f, 1.4f) })
         return v
     }
 
@@ -1042,13 +1042,13 @@ class SettingsActivity : AppCompatActivity() {
             ).apply { topMargin = dp(16) }
         }
         v.setPadding(dp(16), dp(14), dp(16), dp(14))
-        v.addView(lbl(text, 13f, TXT_SEC).apply { setLineSpacing(0f, 1.4f) })
+        v.addView(lbl(text, 16f, TXT_SEC).apply { setLineSpacing(0f, 1.4f) })
         return v
     }
 
     private fun actionBtn(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = 15f; isAllCaps = false
+        textSize = 18f; isAllCaps = false
         setTextColor(Color.WHITE)
         background = roundRect(ACCENT, 10)
         setPadding(dp(16), dp(12), dp(16), dp(12))
