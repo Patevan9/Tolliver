@@ -35,3 +35,10 @@ His face, movement, personality, memories, working offline, and asking before he
 - Alternative: optional cloud AI with the user's own key. That sends a picture off the phone, so it needs Patrick's approval, clear consent each time, and new privacy and Data Safety answers.
 - Keep: say so when unsure, no remarks on what people wear, left and right from the user's side.
 - "Patrick, and somebody on your left" belongs here too. Face positions are already known, so that part needs no new model. On hold with the rest.
+
+## Idea: keep what he learns from cloud AI (Patrick, January 2, 2027; added to the plan, not approved to build)
+- He cannot retrain his own brain on a phone. He can keep a useful answer as a note and use it later, even offline.
+- He always asks first: "Would you like me to remember that?" Nothing is kept without a yes.
+- Each note says where it came from, because cloud AI can be wrong. Notes never change what he knows about people.
+- The person can see every note and delete it. Notes are erased by Reset Memory and included in a saved memory file.
+- Check first: each provider's terms on keeping and reusing its answers. Do it with the Claude and OpenAI work.
