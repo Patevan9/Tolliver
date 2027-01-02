@@ -22,6 +22,10 @@ object MemoryReset {
     /** Does not return if the request was saved: the app restarts. */
     fun requestAndRestart(activity: Activity): Boolean {
         if (!prefs(activity).edit().putBoolean(PREF_PENDING, true).commit()) return false
+        restart(activity)
+    }
+
+    fun restart(activity: Activity): Nothing {
         activity.startActivity(
             Intent(activity, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -36,6 +40,7 @@ object MemoryReset {
     fun eraseIfPending(context: Context): Boolean? {
         val prefs = prefs(context)
         if (!prefs.getBoolean(PREF_PENDING, false)) return null
+        MemoryTransfer.cancel(context)
         context.getSharedPreferences("scout_weather_cache", Context.MODE_PRIVATE).edit().clear().commit()
         val done = ScoutMemoryErase.erase(
             databaseDir = context.getDatabasePath("scout_truth.db").parentFile!!,

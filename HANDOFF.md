@@ -408,6 +408,12 @@ Patrick asked for the closed testing build. Bundle 1012 sent; details in `Play_S
 - 1024 is live in closed testing with 16 testers reported. Keep 12 or more joined for 14 days in a row; the Play Console Dashboard has the official count. Collect feedback, fix only real problems, build nothing without Patrick's approval.
 - Waiting to hear: does a new tester get a hello right after the first download?
 
+## Trial and purchase work begun (January 2, 2027)
+- Patrick approved starting, and chose: at launch every tester gets a fresh 7 days, with free codes for those Patrick wants to thank (check Google's rules on codes); a reinstall restarts the free week and that is accepted.
+- **Step 1, memory save and restore: in code, not in any build, not seen on a phone.** `MemoryFileActivity` (two big buttons, Settings > My Household, or "export brain"), `MemoryTransfer`, pure `ScoutMemoryFile` (always locked with a password, faces only if ticked) and `ScoutMemorySwap` (all or nothing, during a restart). The old unlocked voice export is gone. New emulator jobs memories-14 and memories-16.
+- **When this ships:** the live privacy page must match `privacy.html` here (faces may now leave the phone inside a locked file the person saves), and the Data safety answers need a second look.
+- Step 2: 7-day trial and $19.99 purchase, switched off for testers, tried through Internal testing. Before sales: Google shows a personal seller's full address publicly; Patrick needs a payments profile.
+
 ## Approved next, in this order (December 30, 2026)
 1. Name listener, Test 16. Finish and test this before the other two. Patrick approved building it.
 2. First-time welcome, a separate change. Say once: "Hi! I'm [current name]. Whenever you need me, just say hello or call me by my name. You can even give me a different name in my Companion settings." After a rename in Settings, Companion, Robot Name: "From now on, you can call me [new name]." Name read at runtime, captions respected, not repeated at every start, and "hello" and custom names must wake him reliably.

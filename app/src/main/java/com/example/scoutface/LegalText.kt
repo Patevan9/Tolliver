@@ -30,7 +30,8 @@ object LegalText {
         "Tolliver uses the camera to notice and look at people while the app is open. " +
         "Pictures are not saved. When you introduce someone, he turns their face into a set " +
         "of numbers (face recognition data) so he can know them next time. It is stored only " +
-        "on your phone, used only for that, and never sent, sold or shared. To check whether " +
+        "on your phone, used only for that, and never sold or shared by us. It leaves your phone only if you save " +
+        "his memories to a file and choose to include faces. That file is locked with your password. To check whether " +
         "he knows someone, he briefly makes the same numbers for a face he sees, but he does " +
         "not save them for people you have not introduced. Please ask people before you introduce them. Say " +
         "\"forget\" and their name to erase one person's face, or use Reset Memory to erase " +
@@ -60,8 +61,9 @@ object LegalText {
         "vision tools may send Google technical usage information, but not your pictures.\n\n" +
 
         "WHEN YOU SHARE SOMETHING\n" +
-        "Memory exports and diagnostic reports are sent only when you choose to send " +
-        "them, to the person or app you pick. If you report a reply, you first see and " +
+        "A saved memory file is locked with your password and goes only where you choose to keep " +
+        "it. If you pick an online place, that company stores the locked file. Diagnostic reports are sent only " +
+        "when you choose to send them, to the person or app you pick. If you report a reply, you first see and " +
         "can edit what will be sent: the reason, the reply, your note and the app " +
         "version. It goes to us through Google Forms, only when you tap Send, without " +
         "your name or email address. Google handles it under its own privacy policy, and " +

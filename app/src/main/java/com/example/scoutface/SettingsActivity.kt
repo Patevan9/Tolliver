@@ -231,18 +231,19 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun householdScreen(): View {
         val root = vCol(BG).fillParent()
-        root.addView(subHeader("My Household", "Export, import, or reset Tolliver's saved memory."))
+        root.addView(subHeader("My Household", "Save, bring back, or erase Tolliver's memories."))
         val scroll = ScrollView(this).wrapWeight()
         val body = vCol(BG).padded(dp(16), dp(16), dp(16), dp(32))
 
         body.addView(sectionLabel("MEMORY"))
         body.addView(cardGroup(
-            navRow("Memory Export", "", "Coming in a future release") { toast("Memory Export coming in a future release.") },
-            navRow("Memory Import", "", "Coming in a future release") { toast("Memory Import coming in a future release.") },
+            navRow("Save or Bring Back Memories", "", "Keep a copy, or move him to a new phone") {
+                startActivity(Intent(this, MemoryFileActivity::class.java))
+            },
             navRow("Reset Memory", "", "Erase everything he has learned", DESTRUCTIVE) { confirmReset() }
         ))
 
-        body.addView(footerNote("Your data stays private. All memory files stay on your device unless you choose to share them."))
+        body.addView(footerNote("Your data stays private. Memories leave this phone only if you save them somewhere else."))
         scroll.addView(body)
         root.addView(scroll)
         return root

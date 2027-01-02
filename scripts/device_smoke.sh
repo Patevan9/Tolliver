@@ -3,6 +3,7 @@
 # usage: device_smoke.sh <old.apk> <new.apk> <output dir>
 # PART=update  update over the old app, memories, fold sizes
 # PART=reset   Reset Memory through its real buttons
+# PART=memories  save memories to a file and bring them back, through the real buttons
 # PART=brain   first run: interrupted download, load the brain, show the face
 # Proves: the update installs over the old app, saved memories survive it, the app
 # opens without crashing, and it survives the screen changing size like a fold.
@@ -173,6 +174,7 @@ if [ "$PART" = brain ]; then
   check "face screen is in front" "front | grep -q '\.MainActivity'"
 fi
 
+seen() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/seen.xml"; grep -oE ' text="[^"]+"' "$OUT/seen.xml" | sed 's/^/TXT| /'; }
 tap() {
   local xy want
   for n in 1 2 3 4 5 6; do
@@ -219,7 +221,6 @@ adb shell wm size 720x1280; adb shell wm density 160
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 3
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
 adb shell su 0 am start -n $PKG/.SettingsActivity 2>&1 | tail -2; sleep 4; shot 8_settings
-seen() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/seen.xml"; grep -oE ' text="[^"]+"' "$OUT/seen.xml" | sed 's/^/TXT| /'; }
 tap "Privacy &amp; Data" && tap "Report a Reply"; seen | tee "$OUT/list.txt"
 check "his reply is listed, not the person's words" "grep -q 'A test reply' '$OUT/list.txt' && ! grep -q 'My private words' '$OUT/list.txt'"
 tap "A test reply" && tap "Something else"; seen | tee "$OUT/preview.txt"; shot 9_preview
@@ -261,6 +262,47 @@ check "app restarted by itself" "[ -n '$NEWPID' ] && [ '$NEWPID' != '$PID' ]"
 check "taught memory was erased" "grep -q 'scout|name' '$OUT/db_reset.txt' && ! grep -q teal '$OUT/db_reset.txt'"
 check "the name he was given was kept" "grep -q 'scout|name|Buddy' '$OUT/db_reset.txt'"
 check "export file was erased" "grep -q LISTED '$OUT/files_reset.txt' && ! grep -q scout_export '$OUT/files_reset.txt'"
+fi
+
+if [ "$PART" = memories ]; then
+check "new version installs" "adb install -g '$NEW' | grep -q Success"
+"$ADB" logcat -v threadtime > "$OUT/live.log" 2>/dev/null &
+onboard_start; sleep 16
+adb shell am force-stop $PKG
+teach() { db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confidence,source,last_confirmed,created_at,updated_at) VALUES('test_friend','favorite_color','$1',1.0,'spoken_teach',1,1,1);"; }
+colour() { db "SELECT value FROM entity_memory WHERE entity='test_friend';"; }
+saved() { adb shell 'ls /sdcard/Download /sdcard/Documents 2>/dev/null' | grep -i tolliver | head -1 | tr -d '\r'; }
+open_page() { adb shell su 0 am start -n $PKG/.MemoryFileActivity 2>&1 | tail -1; sleep 4; }
+# Back closes the keyboard, but with no keyboard it would close our question instead.
+keys_away() { sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent KEYCODE_BACK; sleep 1; }
+NAME="Memories $(adb shell date +%F | tr -d '\r').tolliver"
+teach teal
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
+open_page; shot m1_page; seen | tee "$OUT/m1.txt"
+tap "Save his memories"; sleep 2; shot m2_password
+tap "Password (8 or more letters or numbers)"; adb shell input text blueriver7; keys_away
+tap "Type it again"; adb shell input text blueriver7; keys_away; shot m3_typed
+tap "Next"; sleep 6; shot m4_place; seen > "$OUT/m4.txt"
+tap "SAVE"; sleep 6; shot m5_saved; seen | tee "$OUT/m5.txt"
+check "he says the file was saved" "grep -qi 'are saved' '$OUT/m5.txt'"
+check "the file is there" "[ -n \"$(saved)\" ]"
+teach red; check "the memory was changed afterwards" "colour | grep -q red"
+PID=$(adb shell pidof $PKG | tr -d '\r')
+tap "Bring memories back"; sleep 5; shot m6_pick; seen > "$OUT/m6.txt"
+tap "$NAME"; sleep 3
+tap "Password"; adb shell input text wrongpass1; keys_away; tap "Open"; sleep 6
+seen | tee "$OUT/m7.txt"; check "a wrong password changes nothing" "grep -qi 'did not open' '$OUT/m7.txt' && colour | grep -q red"
+tap "Bring memories back"; sleep 5; tap "$NAME"; sleep 3
+tap "Password"; adb shell input text blueriver7; keys_away; tap "Open"; sleep 7
+shot m8_confirm; seen | tee "$OUT/m8.txt"
+check "he asks before changing anything" "grep -qi 'replace what he remembers' '$OUT/m8.txt' && colour | grep -q red"
+tap "Bring them back"
+for n in $(seq 1 10); do sleep 2; NEWPID=$(adb shell pidof $PKG | tr -d '\r'); [ -n "$NEWPID" ] && [ "$NEWPID" != "$PID" ] && colour | grep -q teal && break; done
+grep -h "MemoryTransfer" "$OUT/live.log" | cut -c1-160 | sed 's/^/MEM| /'
+online && say "INFO emulator is still running" || say "INFO emulator died; anything it did not answer counts as FAIL"
+check "app restarted by itself" "[ -n '$NEWPID' ] && [ '$NEWPID' != '$PID' ]"
+check "the saved memory is back" "colour | grep -q teal"
+check "nothing is left waiting" "! adb shell run-as $PKG ls no_backup cache | grep -qE 'memory_restore|memory_saving|memories_to_save'"
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"; head -90 "$OUT/crash.txt" | sed 's/^/NEW| /'

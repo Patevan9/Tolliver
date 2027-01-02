@@ -135,6 +135,7 @@ import com.example.scoutface.brain.ScoutEarlyName
 import com.example.scoutface.brain.ScoutLookAndTalk
 import com.example.scoutface.brain.ScoutFamilyTalk
 import com.example.scoutface.brain.ScoutIntroduction
+import com.example.scoutface.brain.ScoutMemorySwap
 import com.example.scoutface.brain.ScoutNotMe
 import com.example.scoutface.brain.ScoutOnlineQuestion
 import com.example.scoutface.brain.ScoutTimeQuestion
@@ -1054,7 +1055,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // =======================
 
-    private lateinit var exportManager: ScoutExportManager
 
     private lateinit var bootStatus: ScoutBootStatus
 
@@ -2136,6 +2136,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Must stay ahead of every memory store below.
         val resetDone = MemoryReset.eraseIfPending(this)
+        MemoryTransfer.finishIfPending(this)?.let {
+            android.widget.Toast.makeText(this, when (it) {
+                ScoutMemorySwap.Result.DONE -> "His memories are back."
+                ScoutMemorySwap.Result.NOTHING_CHANGED -> "The memories could not be brought back. Nothing has changed."
+                ScoutMemorySwap.Result.TRY_AGAIN -> "Not all memories are back yet. Free some space, then open the app again."
+            }, android.widget.Toast.LENGTH_LONG).show()
+        }
 
         truthDb = TruthDb(this)
 
@@ -2196,7 +2203,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         voice = VoiceBank(prefs)
 
-        exportManager = ScoutExportManager(this, truthDb, peopleDb)
 
         languagePack = ScoutLanguagePack(loadLanguagePackSource())
 
@@ -5685,21 +5691,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun handleExportBrainIntent() {
-
-        val path = exportManager.exportBrainToJson()
-
-        val out = if (path != null && exportManager.shareJsonFileSafely(path)) {
-
-            "Okay. I prepared my memory export. A share menu should open."
-
-        } else {
-
-            "Sorry. I couldn’t export my memory."
-
-        }
-
-        respond(out)
-
+        respond("Okay. This is where you can save my memories, or bring them back.")
+        startActivity(Intent(this, MemoryFileActivity::class.java))
     }
 
     private fun handleVisionIntent() {
