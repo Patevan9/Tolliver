@@ -1567,3 +1567,11 @@ Copyright © 2026 Patrick Evan Lippy. All rights reserved.
 **Closed testing live, January 1, 2027:** Patrick reports that Play bundle 1023 is available to closed testers on Google Play.
 
 **Play bundle 1024, January 1, 2027:** fixes the silent, deaf first 45 seconds after the first brain download. Sent to Patrick to upload to closed testing.
+
+## January 2, 2027: saving memories and bringing them back (Test 25)
+- First step before the trial and purchase, approved by Patrick. New screen with two large buttons, reached from Settings > My Household or by saying "export brain". It replaces the old unlocked export, which could not be loaded back.
+- One file, always locked with a password (AES-256-GCM). Faces only if ticked. API keys never included. The password is shown large to write down, because nobody can recover it.
+- Restoring shows what the file holds and asks first. The swap happens during a restart and is all or nothing. A wrong password, a damaged file or a file from a newer version changes nothing.
+- Privacy wording updated in the app and in `privacy.html`; the live page must match when this reaches testers.
+- 930 unit tests pass. The full save and restore passes on Android 14 and 16 emulators. The three offline brain checks still fail because the emulator shuts down.
+- Decisions: fresh 7 days for every tester at launch, free codes for those Patrick wants to thank, and a reinstall restarting the week is accepted. Keeping notes from cloud AI added to the after-beta plan.
