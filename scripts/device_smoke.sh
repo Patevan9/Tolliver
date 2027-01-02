@@ -273,13 +273,16 @@ teach() { db "INSERT OR REPLACE INTO entity_memory(entity,fact_key,value,confide
 colour() { db "SELECT value FROM entity_memory WHERE entity='test_friend';"; }
 saved() { adb shell 'ls /sdcard/Download /sdcard/Documents 2>/dev/null' | grep -i tolliver | head -1 | tr -d '\r'; }
 open_page() { adb shell su 0 am start -n $PKG/.MemoryFileActivity 2>&1 | tail -1; sleep 4; }
-# Back closes the keyboard, but with no keyboard it would close our question instead.
-keys_away() { sleep 1; adb shell dumpsys input_method | grep -qE 'mInputShown=true|mIsInputViewShown=true' && adb shell input keyevent KEYCODE_BACK; sleep 1; }
+# No Back here: when no keyboard is showing, Back closes the question itself. The larger
+# screen leaves room for the buttons above a keyboard.
+keys_away() { sleep 2; }
+adb shell wm size 720x1280; adb shell wm density 160
 adb shell settings put secure show_ime_with_hard_keyboard 0
 NAME="Memories $(adb shell date +%F | tr -d '\r').tolliver"
 teach teal
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
-open_page; shot m1_page; seen | tee "$OUT/m1.txt"
+open_page; shot m1_page; cp "$OUT/m1_page.png" "$OUT/8_settings.png" # tap() reads the screen size from this
+ seen | tee "$OUT/m1.txt"
 tap "Save his memories"; sleep 2; shot m2_password
 tap "Choose a password"; adb shell input text blueriver7; keys_away; shot m3_typed
 tap "Next"; sleep 2; seen > "$OUT/m3.txt"; check "he shows the password to write down" "grep -q blueriver7 '$OUT/m3.txt'"
